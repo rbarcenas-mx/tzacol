@@ -15,7 +15,7 @@ In the story, the creators talk first and agree on what they want. Then they nam
 
 This project follows the same path. You say what you need: languages, databases, AI models, and how your agents work together. Tzacol joins the pieces into a development environment that runs in Docker on Windows, Mac and Linux. An independent reviewer, and tests the implementer never sees, tell you whether what got built is mud, wood or maize.
 
-> **Status: early development.** The first stage can be tried: Python, Node, PostgreSQL and Redis, with one agent at a time. The team modes and independent QA are not ready; the [roadmap](#roadmap) shows what is missing.
+> **Status: early development.** You can try Python, Node, PostgreSQL and Redis, with one agent or with a team: coordinator, implementer and adversary. Independent QA is not ready; the [roadmap](#roadmap) shows what is missing.
 
 ## Try it
 
@@ -61,6 +61,8 @@ A short wizard asks about your project and writes one file, `tzacol.json`, that 
 | Acceptance tests | In the repository but off limits to the implementer (`protected`), or in a separate repository and container (`isolated`) |
 | TDD | `strict`, `guided` or `off` |
 | Architecture | Simple, layered, hexagonal or Clean, with or without DDD |
+
+How each role works, and what it can touch, is in [docs/team.md](docs/team.md).
 
 API keys never go in the file. Each person signs in with their own accounts inside the container. Your SSH key stays on your computer: Git uses it through your editor, only while it is connected ([how to set it up](docs/ssh.md)).
 

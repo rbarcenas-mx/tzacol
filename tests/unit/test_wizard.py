@@ -29,6 +29,14 @@ def test_two_vendors_give_a_reviewer_from_the_other_one(catalog):
     assert manifest["team"]["adversary"]["engine"] == "codex"
 
 
+def test_the_defaults_are_roles_that_work_today(catalog):
+    manifest, _ = answer(catalog, ["", "", "2,1", "", "", ""])
+    assert manifest["team"]["coordinator"]["engine"] == "claude"
+    assert manifest["team"]["adversary"]["engine"] == "codex"
+    manifest, _ = answer(catalog, ["", "", "2", "", "", ""])
+    assert manifest["team"] == {"mode": "solo", "coordinator": {"engine": "codex"}}
+
+
 def test_no_ai_means_no_team(catalog):
     manifest, said = answer(catalog, ["", "", "0", "", "", ""])
     assert manifest["team"] is None and "Coordinator" not in said

@@ -73,7 +73,7 @@ def test_a_secret_is_refused_and_not_repeated(catalog):
 def test_what_has_no_effect_yet_is_said(catalog):
     team = {"mode": "team-review", "coordinator": "claude", "adversary": "claude"}
     text = "\n".join(notes(resolve({"name": "a", "project": "complex-domain", "team": team}, catalog), catalog))
-    assert "team-review" in text and "QA" in text and "same vendor" in text
+    assert "QA" in text and "same vendor" in text
     assert notes(resolve({"name": "a", "team": {"coordinator": "claude"}}, catalog), catalog) == []
 
 

@@ -180,8 +180,18 @@
                     "codex"
                   ]
                 },
+                "effort": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ]
+                },
                 "model": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]{0,99}$"
                 }
               }
             }
@@ -208,8 +218,18 @@
                     "codex"
                   ]
                 },
+                "effort": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ]
+                },
                 "model": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]{0,99}$"
                 }
               }
             }
@@ -236,8 +256,18 @@
                     "codex"
                   ]
                 },
+                "effort": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ]
+                },
                 "model": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]{0,99}$"
                 }
               }
             }
@@ -264,8 +294,18 @@
                     "codex"
                   ]
                 },
+                "effort": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ]
+                },
                 "model": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\[\\]-]{0,99}$"
                 },
                 "tests": {
                   "enum": [

@@ -1,3 +1,5 @@
+import importlib.machinery
+import importlib.util
 import os
 import subprocess
 import sys
@@ -90,3 +92,13 @@ def test_a_private_key_never_goes_in(bridge):
     (bridge.folder / "keys" / "id").write_text("-----BEGIN OPENSSH " + "PRIVATE KEY-----")
     assert "private key" in bridge("computer", "send", "Keys", "--ask", "x", "keys", code=1)
     assert "Nothing pending" in bridge("container", "list")
+
+
+def test_on_the_computer_it_shows_the_path_the_person_knows(bridge, monkeypatch):
+    spec = importlib.util.spec_from_loader("tz_bridge", importlib.machinery.SourceFileLoader("tz_bridge", str(SCRIPT)))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setenv("TZ_BRIDGE_SHOWN", "/home/ana/my-app-bridge")
+    assert module.Bridge.shown("/bridge/in/0001-a") == "/home/ana/my-app-bridge/in/0001-a"
+    monkeypatch.delenv("TZ_BRIDGE_SHOWN")
+    assert module.Bridge.shown("/state/out/0001-a") == "/state/out/0001-a"

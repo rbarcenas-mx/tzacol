@@ -169,7 +169,8 @@ function Invoke-Bridge([string[]]$Arguments) {
   # Files to send are read from the current folder.
   $run = @('run', '--rm', (Get-TerminalFlag), '--network', 'none', '-v', "${Project}:/project:ro", '-w', '/project',
     '-v', "$(Join-Path $folder 'in'):/bridge/in", '-v', "$(Join-Path $folder 'out'):/bridge/out:ro",
-    '-e', 'TZ_IN_DIR=/bridge/in', '-e', 'TZ_OUT_DIR=/bridge/out', $Image, 'bridge')
+    '-e', 'TZ_IN_DIR=/bridge/in', '-e', 'TZ_OUT_DIR=/bridge/out',
+    '-e', "TZ_BRIDGE_SHOWN=$folder", $Image, 'bridge')
   $run += $Arguments
   docker @run
   exit $LASTEXITCODE

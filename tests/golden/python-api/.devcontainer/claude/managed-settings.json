@@ -1,6 +1,10 @@
 {
   "permissions": {
     "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Bash(tz-adversary)",
+      "Bash(tz-adversary:*)"
+    ],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",

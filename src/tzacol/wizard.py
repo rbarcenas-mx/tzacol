@@ -23,6 +23,11 @@ class Wizard:
             "principles": ["kiss", "yagni"],
         }
 
+    def able(self, role: str) -> list[str]:
+        """The agents available that can take a role today, or all of them when none can."""
+        ai = self.state["ai"]
+        return [a for a in ai if role in self.catalog.of("agent")[a].get("roles", [])] or ai
+
     # ---- what was not answered follows from the project type and the AI available
     def value(self, key: str):
         if key in self.state:
@@ -34,13 +39,16 @@ class Wizard:
         if key in ("tdd", "structure", "domain"):
             return preset[key]
         if key == "mode":
-            if self.state["project"] == "prototype":
+            leads = "coordinator" in self.catalog.of("agent")[self.value("coordinator")].get("roles", [])
+            if self.state["project"] == "prototype" or not leads:
                 return "solo"
             return "team-review" if len(ai) > 1 else "team"
-        if key in ("coordinator", "implementer"):
-            return ai[0]
+        if key == "coordinator":
+            return self.able(key)[0]
+        if key == "implementer":
+            return self.value("coordinator")
         if key == "adversary":
-            return next((a for a in ai if a != self.value("implementer")), ai[0])
+            return next((a for a in self.able(key) if a != self.value("implementer")), self.able(key)[0])
         if key == "qa":
             return preset["qa"] if self.value("mode") != "solo" and preset["qa"] else "no"
         raise KeyError(key)

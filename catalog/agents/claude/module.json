@@ -29,5 +29,46 @@
   "files": {
     "managed-settings.json": "claude/managed-settings.json"
   },
-  "login": "claude"
+  "login": "claude",
+  "roles": [
+    "coordinator",
+    "implementer",
+    "adversary"
+  ],
+  "role_files": {
+    "coordinator": {
+      "roles/coordinator-model.json": "claude/managed-settings.d/model.json",
+      "roles/coordinator-effort.json": "claude/managed-settings.d/effort.json"
+    },
+    "implementer": {
+      "roles/implementer.md": "claude/agents/implementer.md"
+    }
+  },
+  "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+  ],
+  "adversary": {
+    "command": [
+      "claude",
+      "-p",
+      "--restricted",
+      "--safe-mode",
+      "--strict-mcp-config",
+      "--tools",
+      "Read,Grep,Glob",
+      "--no-session-persistence"
+    ],
+    "model": [
+      "--model",
+      "{model}"
+    ],
+    "effort": [
+      "--effort",
+      "{effort}"
+    ]
+  }
 }

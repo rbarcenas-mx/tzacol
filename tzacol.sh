@@ -136,6 +136,7 @@ cmd_bridge() {
   # Files to send are read from the current folder.
   docker run --rm $flags --network none --user "$(id -u):$(id -g)" -v "$PROJECT:/project:ro" -w /project \
     -v "$folder/in:/bridge/in" -v "$folder/out:/bridge/out:ro" -e TZ_IN_DIR=/bridge/in -e TZ_OUT_DIR=/bridge/out \
+    -e "TZ_BRIDGE_SHOWN=$folder" \
     "$IMAGE" bridge "$@"
 }
 

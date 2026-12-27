@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/tzacol.schema.json",
+  "name": "team-review",
+  "project": "product",
+  "languages": { "node": "24" },
+  "databases": {},
+  "tools": ["gitleaks", "make"],
+  "method": "idd",
+  "tdd": "guided",
+  "architecture": { "structure": "simple", "domain": "none", "principles": ["kiss", "yagni"] },
+  "team": {
+    "mode": "team-review",
+    "coordinator": { "engine": "claude", "model": "opus", "effort": "high" },
+    "implementer": { "engine": "claude", "model": "sonnet" },
+    "adversary": "codex"
+  }
+}

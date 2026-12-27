@@ -67,8 +67,9 @@ RUN case "$(dpkg --print-architecture)" in \
  && rm -f /tmp/gitleaks.tgz
 
 # ---- Claude Code
-# Permissions the project and the agent cannot change.
-COPY claude/managed-settings.json /etc/claude-code/managed-settings.json
+# Permissions, roles and models that the project and the agent cannot change from inside.
+COPY claude/ /etc/claude-code/
+RUN if [ -d /etc/claude-code/agents ]; then mkdir /etc/claude-code/.claude && mv /etc/claude-code/agents /etc/claude-code/.claude/; fi
 
 COPY --chmod=755 bin/ /usr/local/bin/
 

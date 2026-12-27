@@ -47,4 +47,11 @@ if grep -q '^  postgresql:' .devcontainer/docker-compose.yml; then
   # shellcheck disable=SC2016
   [ "$(inside sh -c 'redis-cli -u "$REDIS_URL" ping')" = PONG ]
 fi
+if [ -f .devcontainer/adversary/adversary.json ]; then
+  step "the roles of the team"
+  app="$(docker compose -f .devcontainer/docker-compose.yml ps -q app)"
+  docker cp "$root/tests/containers/fake_api.py" "$app:/tmp/fake_api.py"
+  docker cp "$root/tests/containers/team.sh" "$app:/tmp/team.sh"
+  inside bash /tmp/team.sh
+fi
 printf '\n%s works.\n' "$example"

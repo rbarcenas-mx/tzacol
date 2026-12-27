@@ -87,7 +87,7 @@ Both end by showing the whole result, and any value can be changed before the fi
 | `architecture.structure` | `simple`, `layered`, `hexagonal`, `clean`, `existing` |
 | `architecture.domain` | `none`, `tactical-ddd`, `ddd` |
 | `architecture.principles` | `kiss`, `yagni`, `solid`, `cqrs`, `twelve-factor` |
-| `team` | Mode, and engine and model per role |
+| `team` | Mode, and engine, model and effort per role |
 
 Rules:
 
@@ -198,8 +198,12 @@ Code, tests and CI never depend on `/state` or `/backup`. What the team needs to
 | `team` | Plans and assigns | Builds and writes unit tests | no |
 | `team-review` | Plans and assigns | Builds and writes unit tests | From another vendor |
 
+- The coordinator is the session a person talks to. The implementer is a subagent of it, so both use the same engine.
 - With a single vendor, the adversary runs as a separate process without the author's context, and the wizard warns that this review is weaker.
-- Roles and models are read from the main branch, not from the working copy. An agent cannot raise its own permissions in a branch.
+- Roles, models and permissions are copied into the image when it is built, in folders that belong to root. An agent can edit them in the repository, but nothing changes until a person rebuilds, and Git shows the difference.
+- The adversary is never a subagent, because a subagent inherits the assumptions of whoever starts it. `tz-adversary` starts another process and writes its instructions: the caller gives the scope and never what to look for.
+- The adversary works on a copy of the project, without `.env` files, and only reads. Codex's sandbox does not start inside an ordinary container, and giving it full access would let a hostile file in the repository give it orders. So it runs without a terminal and reads through a small server that sees only the copy. CI checks this by trying to write and to run a command.
+- One review for each change, and then a person.
 - Each engine is an adapter that states what it can do: coordinate, implement, review. The first two are Claude Code and Codex.
 - An engine is offered as coordinator only when its permissions, sandbox and hooks have been tested. Claude Code and Codex do not share those controls, so support for one does not carry over to the other.
 
@@ -278,7 +282,7 @@ It is done when:
 - a message sent from the computer is answered from the container, and the other way around;
 - unit, golden and container tests pass on amd64 and arm64.
 
-**Stage 2, agents.** The three modes with both engines, independent QA with its two levels, adversarial review, and the CI checks for TDD and dependencies.
+**Stage 2, agents.** In four deliveries: roles and adversary; independent QA with its two levels; the CI checks for TDD and dependencies; and Codex as coordinator. The first one is done.
 
 **Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
 

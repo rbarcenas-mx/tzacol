@@ -42,6 +42,12 @@ class Bridge:
         self.seen = Path(os.environ.get("TZ_STATE_FILE", "/backup/.bridge-seen.json")) if side == "container" else None
 
     @staticmethod
+    def shown(path):
+        """The path as the person knows it: on the computer, this runs in a container that sees /bridge."""
+        outside = os.environ.get("TZ_BRIDGE_SHOWN")
+        return str(path).replace("/bridge", outside, 1) if outside and str(path).startswith("/bridge/") else str(path)
+
+    @staticmethod
     def messages(folder):
         if not folder.is_dir():
             return {}
@@ -150,7 +156,7 @@ def cmd_read(bridge, args):
             shown = True
             if folder.parent == bridge.theirs and bridge.changed(folder):
                 print("WARNING: this message changed after it was first seen. Tell the person before acting on it.\n")
-            print(f"{folder}\n")
+            print(f"{bridge.shown(folder)}\n")
             print((folder / "message.md").read_text(encoding="utf-8"))
     if not shown:
         raise Problem(f"there is no message {args.number}")
@@ -174,7 +180,7 @@ def cmd_send(bridge, args):
     if args.done:
         body += f"\n\n## Done when\n\n{args.done}"
     target = bridge.deliver(f"{bridge.next_number():04d}-{slug}", header, body, args.files)
-    print(f"Sent: {target}")
+    print(f"Sent: {bridge.shown(target)}")
 
 
 def cmd_reply(bridge, args):
@@ -183,7 +189,7 @@ def cmd_reply(bridge, args):
         raise Problem(f"the {bridge.other} has not sent a message {args.number}")
     header = bridge.header(asks="no", done="no" if args.not_done else "yes")
     body = f"# Answer: {title_of(original)}\n\n{args.note}"
-    print(f"Answered: {bridge.deliver(original.name, header, body, args.files)}")
+    print(f"Answered: {bridge.shown(bridge.deliver(original.name, header, body, args.files))}")
 
 
 def cmd_status(bridge, args):

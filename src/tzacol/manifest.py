@@ -23,6 +23,7 @@ PRESETS = {
     "complex-domain": {"tdd": "strict", "structure": "hexagonal", "domain": "ddd", "qa": "isolated"},
 }
 
+MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]{0,99}$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,49}$")
 SECRET = re.compile(
     r"sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}"
@@ -171,8 +172,12 @@ def _team(raw, preset, catalog, problems, one_of, known) -> dict | None:
         if not isinstance(value, dict):
             problems.append(t("bad_type", key=f"team.{key}"))
             return {}
-        known(f"team.{key}.", value, ("engine", "model", *extra))
+        known(f"team.{key}.", value, ("engine", "model", "effort", *extra))
         one_of(f"team.{key}.engine", value.get("engine"), catalog.of("agent"))
+        if "model" in value and not (isinstance(value["model"], str) and MODEL.match(value["model"])):
+            problems.append(t("bad_model", key=f"team.{key}.model"))
+        if "effort" in value and value.get("engine") in list(catalog.of("agent")):
+            one_of(f"team.{key}.effort", value["effort"], catalog.of("agent")[value["engine"]].get("efforts", []))
         return dict(value)
 
     if "coordinator" not in raw:
@@ -198,12 +203,39 @@ def engines(manifest: dict) -> list[str]:
     return list(dict.fromkeys(r["engine"] for r in team.values() if isinstance(r, dict)))
 
 
+def active(manifest: dict, catalog: Catalog) -> dict[str, dict]:
+    """The roles that work today: {role: {"engine": ..., "model": ...}}. An engine only takes the roles it declares."""
+    team = manifest["team"] or {}
+    if not team:
+        return {}
+
+    def can(role: str) -> bool:
+        return role in team and role in catalog.of("agent")[team[role]["engine"]].get("roles", [])
+
+    result = {"coordinator": team["coordinator"]}
+    # The implementer is a subagent of the coordinator, so both are the same engine.
+    if can("coordinator") and can("implementer") and team["implementer"]["engine"] == team["coordinator"]["engine"]:
+        result["implementer"] = team["implementer"]
+    if can("adversary"):
+        result["adversary"] = team["adversary"]
+    return result
+
+
 def notes(manifest: dict, catalog: Catalog) -> list[str]:
     """What is accepted but has no effect yet, and what the person should know."""
     out = []
     team = manifest["team"] or {}
-    if team.get("mode", "solo") != "solo":
-        out.append(t("pending_team", mode=team["mode"]))
+    agents = catalog.of("agent")
+    working = active(manifest, catalog)
+    if "implementer" in team and "implementer" not in working:
+        titles = [agents[team[role]["engine"]].title for role in ("coordinator", "implementer")]
+        out.append(t("pending_implementer", coordinator=titles[0], implementer=titles[1]))
+    if "adversary" in team and "adversary" not in working:
+        out.append(t("pending_adversary", engine=agents[team["adversary"]["engine"]].title))
+    if team and (team["coordinator"].get("model") or team["coordinator"].get("effort")):
+        engine = agents[team["coordinator"]["engine"]]
+        if "coordinator" not in engine.get("role_files", {}):
+            out.append(t("pending_model", engine=engine.title))
     if "qa" in team:
         out.append(t("pending_qa"))
     if manifest["tdd"] == "strict":
@@ -236,7 +268,13 @@ def schema(catalog: Catalog) -> dict:
 
     def role(**extra) -> dict:
         engine = {"enum": list(catalog.of("agent"))}
-        properties = {"engine": engine, "model": {"type": "string"}, **extra}
+        efforts = {"enum": list(dict.fromkeys(e for m in catalog.of("agent").values() for e in m.get("efforts", [])))}
+        properties = {
+            "engine": engine,
+            "effort": efforts,
+            "model": {"type": "string", "pattern": MODEL.pattern},
+            **extra,
+        }
         full = {"type": "object", "required": ["engine"], "additionalProperties": False, "properties": properties}
         return {"oneOf": [engine, full]}
 

@@ -6,7 +6,7 @@ test:
 lint:
 	ruff check .
 	ruff format --check .
-	shellcheck tzacol.sh tests/containers/run.sh template/bin/tz-setup template/bin/tz-paths
+	shellcheck tzacol.sh tests/containers/run.sh tests/containers/team.sh template/bin/tz-setup template/bin/tz-paths
 
 # After changing the catalog or the manifest
 schema:
@@ -18,4 +18,4 @@ golden:
 
 # Needs Docker
 containers:
-	for example in minimal python-api node-web; do tests/containers/run.sh "$$example" || exit 1; done
+	for example in minimal python-api node-web team-review; do tests/containers/run.sh "$$example" || exit 1; done

@@ -1,0 +1,85 @@
+{
+  "default": "codex",
+  "engines": {
+    "claude": {
+      "title": "Claude Code",
+      "login": "claude",
+      "model": "",
+      "effort": "",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "command": [
+        "claude",
+        "-p",
+        "--restricted",
+        "--safe-mode",
+        "--strict-mcp-config",
+        "--tools",
+        "Read,Grep,Glob",
+        "--no-session-persistence"
+      ],
+      "effort_option": [
+        "--effort",
+        "{effort}"
+      ]
+    },
+    "codex": {
+      "title": "Codex",
+      "login": "codex login",
+      "model": "",
+      "effort": "",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "command": [
+        "codex",
+        "exec",
+        "--sandbox",
+        "read-only",
+        "--disable",
+        "shell_tool",
+        "--disable",
+        "multi_agent",
+        "--disable",
+        "goals",
+        "--disable",
+        "sleep_tool",
+        "--disable",
+        "view_image",
+        "--disable",
+        "apps",
+        "--disable",
+        "plugins",
+        "--disable",
+        "image_generation",
+        "-c",
+        "web_search=\"disabled\"",
+        "-c",
+        "project_doc_max_bytes=0",
+        "-c",
+        "mcp_servers.project.command=\"tz-adversary\"",
+        "-c",
+        "mcp_servers.project.args=[\"--serve\",\"{copy}\"]",
+        "-c",
+        "mcp_servers.project.required=true",
+        "--ignore-rules",
+        "--ephemeral",
+        "--skip-git-repo-check",
+        "--color",
+        "never"
+      ],
+      "effort_option": [
+        "-c",
+        "model_reasoning_effort=\"{effort}\""
+      ]
+    }
+  }
+}
