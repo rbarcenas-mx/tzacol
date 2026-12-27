@@ -1,0 +1,227 @@
+# Tzacol design
+
+**Status:** draft for review. **Date:** 2026-12-26.
+
+This document says what Tzacol is, how it is built and what stage 1 delivers. It is written so that someone can build stage 1 from it. Points marked **Proposed** are design calls that have not been discussed yet; the ones that need an answer are listed in [Open decisions](#open-decisions).
+
+## Why
+
+Setting up a development environment with containers, databases and AI agents takes days, and every team solves it again. The agents make it harder: someone has to decide what they may touch, who reviews their work, and how to know that the result does what was asked.
+
+Tzacol turns those decisions into one file. A person answers a few questions, the file is written, and the environment is built from it.
+
+It is for a developer or a small team that already uses Docker and wants a repeatable environment where people and agents work under rules they chose.
+
+## Goals
+
+- From an empty folder or an existing repository to a working container with one short wizard.
+- The same behavior on Windows, macOS (Intel and Apple silicon), Linux and WSL2.
+- Languages, databases, tools, agents and working methods are all optional and can be combined.
+- Adding a language or a database means adding a folder, with no change to the generator.
+- Everything generated is readable, and a person can stop using Tzacol and keep the environment.
+
+## Non-goals
+
+- Production images or deployment.
+- A security boundary equal to a virtual machine. See [Security](#security).
+- Replacing the editor, the agents or the Dev Containers specification.
+
+## What would make it a failure
+
+- The wizard asks so much that people leave before the end.
+- The rules are only written down, and agents ignore them.
+- It works on one operating system and "should work" on the others.
+
+## How it works
+
+```
+ your computer                                      Docker
+ ┌───────────────────────────┐
+ │ tzacol.sh  or  tzacol.ps1 │── runs ──▶ generator container (Python)
+ │ passes: project folder,   │              reads  tzacol.json, catalog/
+ │ system, ports in use      │◀─ writes ──  .devcontainer/, rules, method files
+ │                           │
+ │ docker compose up         │───────────▶ app container + databases
+ └───────────────────────────┘                  ▲
+        editor or terminal ─────────────────────┘
+```
+
+The launcher is the only part that differs by operating system, so it stays small. The generator sees the project folder and nothing else. It does not get the Docker socket: the launcher starts the containers.
+
+| Command | What it does |
+|---|---|
+| `tzacol init` | Detects the stack, asks, shows the result, writes `tzacol.json` |
+| `tzacol check` | Validates the file and says what would be generated, without writing |
+| `tzacol up` | Generates what is missing, builds and starts the environment |
+| `tzacol upgrade` | Moves a project to the installed Tzacol version |
+
+`check` also lists the domains the build needs, for people behind a filtered network. A company certificate is optional: `--ca <file>`.
+
+## The wizard
+
+**Quick path**, five questions: languages, databases, AI available, method, and project type. The type sets the rest:
+
+| Type | TDD | Structure | Domain | Independent QA |
+|---|---|---|---|---|
+| `prototype` | `off` | `simple` | none | no |
+| `product` | `guided` | `simple` | none | `protected` |
+| `complex-domain` | `strict` | `hexagonal` | DDD | `isolated` |
+
+**Advanced path**, `init --advanced`: every option, one at a time.
+
+Both end by showing the whole result, and any value can be changed before the file is written. In a repository that already has code, the wizard proposes what it detected and sets the structure to `existing`. Messages come in English and Spanish.
+
+## The manifest
+
+`tzacol.json` lives at the root of the repository and is versioned. `schema/tzacol.schema.json` gives completion and errors in the editor.
+
+| Key | Values |
+|---|---|
+| `project` | `prototype`, `product`, `complex-domain` |
+| `languages` | Name and version, for example `{ "python": "3.14" }` |
+| `databases` | Any number, or none. Relational and non-relational |
+| `tools` | Extra pieces from the catalog |
+| `method` | `sdd`, `idd`, `none` |
+| `tdd` | `strict`, `guided`, `off` |
+| `architecture.structure` | `simple`, `layered`, `hexagonal`, `clean`, `existing` |
+| `architecture.domain` | `none`, `tactical-ddd`, `ddd` |
+| `architecture.principles` | `kiss`, `yagni`, `solid`, `cqrs`, `twelve-factor` |
+| `team` | Mode, and engine and model per role |
+
+Rules:
+
+- An unknown key, a wrong type or a missing piece stops with a message that names the key and the valid values.
+- Secrets are not accepted. A value that looks like an API key is refused.
+- Which accounts a person has, and any model they prefer within what the project allows, go in a personal file outside the repository.
+- An option whose stage is not finished yet is accepted, and `check` says plainly that it has no effect.
+
+## The catalog
+
+Each piece is a folder with a `module.json`:
+
+```json
+{
+  "name": "postgresql",
+  "kind": "database",
+  "versions": ["18", "17"],
+  "default": "18",
+  "platforms": ["linux/amd64", "linux/arm64"],
+  "port": 5432,
+  "env": { "DATABASE_URL": "postgresql://app:app@postgresql:5432/app" },
+  "domains": ["registry-1.docker.io"]
+}
+```
+
+Next to it go only the parts it needs: `Dockerfile.part`, `service.yml`, `init.sh`, `backup.sh`. A piece can require others (`"requires": ["node"]`).
+
+Every piece must work on amd64 and arm64, or declare that it doesn't; `check` then stops before a build that would fail. Downloads are pinned to a version and verified by checksum.
+
+## What a project gets
+
+```
+your-project/
+├── tzacol.json
+├── AGENTS.md  CLAUDE.md        rules for the agents
+├── .devcontainer/              Dockerfile, compose, permissions, tz-* utilities
+├── intent/ or specs/           according to the method
+└── .github/workflows/          checks, if you ask for them
+```
+
+These files are versioned, so a teammate who clones the repository can open it without installing Tzacol. Values that belong to one computer, such as ports and Git identity, go in files that Git ignores.
+
+Files that already exist are never replaced: the wizard keeps them and says which ones differ. `upgrade` detects generated files edited by hand, shows the difference and stops until the person decides.
+
+## Teams of agents
+
+| Mode | Coordinator | Implementer | Adversary |
+|---|---|---|---|
+| `solo` | One model does the work | | no |
+| `team` | Plans and assigns | Builds and writes unit tests | no |
+| `team-review` | Plans and assigns | Builds and writes unit tests | From another vendor |
+
+- With a single vendor, the adversary runs as a separate process without the author's context, and the wizard warns that this review is weaker.
+- Roles and models are read from the main branch, not from the working copy. An agent cannot raise its own permissions in a branch.
+- Each engine is an adapter that states what it can do: coordinate, implement, review. The first two are Claude Code and Codex.
+- An engine is offered as coordinator only when its permissions, sandbox and hooks have been tested. Claude Code and Codex do not share those controls, so support for one does not carry over to the other.
+
+## Independent QA
+
+A separate role that writes acceptance tests from what was asked, never from the code.
+
+| Method | What QA reads |
+|---|---|
+| `sdd` | The specification and its acceptance criteria |
+| `idd` | The intent, the decisions and the slices of the feature |
+| `none` | A short criteria file per feature, written by a person |
+
+QA works on a copy that holds only that source and its own tests. The code is absent, which is safer than a list of folders it must not open. It cannot run commands. By default a person approves the scenarios in words before any test is written.
+
+Two levels:
+
+- **`protected`:** the tests live in the same repository, and the implementer is denied reading and editing them. A script the implementer runs could still read them. This is a guard against accidents, not against intent.
+- **`isolated`:** the tests live in another repository and run in another container. The implementer learns only which scenario passed or failed.
+
+## Method, TDD and architecture
+
+**Method.** `sdd` installs Spec Kit. `idd` creates the intent, decisions and slices. `none` leaves `AGENTS.md` and the checks. Changing it later adds what is missing and deletes nothing.
+
+**TDD.** It is proposed, not imposed. `strict` asks the agent to show the failing test first, and CI refuses code changes without tests. `guided` asks for the test first and a reason when it doesn't apply. Neither proves that TDD happened; they check evidence. Independent QA is the stronger control.
+
+**Architecture.** Structure, domain and principles are separate questions because they combine. `hexagonal` and `clean` also add a dependency check to CI (`import-linter` for Python, `dependency-cruiser` for Node). Principles such as KISS or SOLID cannot be checked that way; they guide the agent and the reviewer.
+
+## Security
+
+- The container isolates the project from the rest of the computer, but it shares the kernel. It is not a virtual machine.
+- The app container never gets the Docker socket.
+- Databases listen only on `127.0.0.1`, with development credentials.
+- Agent permissions come from a file the agent cannot edit. Commands run in a sandbox with a list of allowed domains when the engine supports it.
+- What runs outside the sandbox is listed by `check`.
+- Text from outside, such as issues, web pages and documents, is data for the agents and not instructions.
+
+## Platforms
+
+| System | Launcher | Notes |
+|---|---|---|
+| Windows 10 and 11 | `tzacol.ps1` | PowerShell 5.1 and 7. A mounted Windows folder is slow: keep the project in WSL2, or in a Docker volume from stage 4 |
+| macOS | `tzacol.sh` | Intel and Apple silicon. The launcher uses only what macOS includes |
+| Linux and WSL2 | `tzacol.sh` | In WSL2, inside the Linux home and not under `/mnt/c` |
+
+The official PostGIS image is published for amd64 only, so that piece builds its own image from the official PostgreSQL one, the same for every system.
+
+## Testing
+
+1. **Unit:** manifest rules, detection, catalog loading.
+2. **Golden:** each example manifest produces exactly the expected files. A change in one piece shows its effect on all the others.
+3. **Containers:** CI builds and starts the examples on amd64 and arm64, connects to each database and runs a health check.
+4. **By hand, before each release:** Windows and a Mac, from the README, by someone following only what it says.
+
+## Approaches considered
+
+| Approach | For | Against |
+|---|---|---|
+| Generator in PowerShell, one large script | Runs natively on Windows | Few people can contribute; databases and languages end up mixed in the script |
+| Only Dev Container templates and features | Standard, little code | Cannot express agent roles, methods or QA, and has no wizard |
+| **Generator in Python inside Docker, with a catalog** (chosen) | Same on every system; easy to extend and to test | The first run builds an image |
+
+## Stages
+
+**Stage 1, base.** Launchers, generator, wizard, schema. Python, Node, PostgreSQL and Redis. Basic tools: `git`, `gh`, `make`, `gitleaks`. Starting files for the three methods. Claude Code and Codex installed on request, working in `solo`. Examples `minimal`, `python-api` and `node-web`.
+
+It is done when:
+
+- the three examples go from `init` to a running container on Windows, on a Mac with Apple silicon and on Linux;
+- a project with no database starts no database;
+- no certificate is needed outside a company network;
+- running `up` twice changes nothing the second time;
+- unit, golden and container tests pass on amd64 and arm64.
+
+**Stage 2, agents.** The three modes with both engines, independent QA with its two levels, adversarial review, and the CI checks for TDD and dependencies.
+
+**Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
+
+**Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, backups, a demo on the local network, and CI that runs only what a change touches.
+
+## Open decisions
+
+1. **Sign-in to Claude, Codex and GitHub.** *Proposed:* one sign-in per project, so one project cannot use another's session, with an option to share it across the projects of the same computer. The alternative is to share by default, which is more comfortable and less isolated.
+2. **Generated files in Git.** *Proposed:* versioned, as described above. The alternative is to version only `tzacol.json`, which keeps the repository smaller but asks everyone to install Tzacol.

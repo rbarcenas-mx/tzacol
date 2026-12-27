@@ -28,7 +28,7 @@ Un asistente corto pregunta por tu proyecto y escribe un solo archivo, `tzacol.j
   "databases": ["postgresql", "redis"],
   "method": "idd",
   "tdd": "guided",
-  "architecture": { "structure": "modular", "domain": "none" },
+  "architecture": { "structure": "simple", "domain": "none" },
   "team": {
     "mode": "team-review",
     "coordinator": "claude",
@@ -48,6 +48,31 @@ Un asistente corto pregunta por tu proyecto y escribe un solo archivo, `tzacol.j
 | Arquitectura | Simple, por capas, hexagonal o Clean, con o sin DDD |
 
 Las llaves de API nunca van en el archivo. Cada persona inicia sesión con sus propias cuentas dentro del contenedor.
+
+## Estructura del proyecto
+
+Agregar un lenguaje, una base de datos o un agente es agregar una carpeta a `catalog/`. El generador no cambia. Esta es la estructura planeada; las carpetas aparecen conforme se construye cada etapa.
+
+```
+tzacol/
+├── tzacol.sh  tzacol.ps1    # lanzadores: Mac, Linux y WSL / Windows
+├── generator/               # la imagen donde corre el generador
+├── src/tzacol/              # asistente, manifiesto, catálogo y generación
+├── schema/                  # validación y autocompletado de tzacol.json
+├── catalog/                 # las piezas: una carpeta por cada una
+│   ├── languages/           #   python, node, java, go, dotnet
+│   ├── databases/           #   postgresql, redis, mysql, mongodb...
+│   ├── tools/               #   gh, gitleaks, trivy, playwright...
+│   ├── agents/              #   claude, codex
+│   ├── methods/             #   sdd, idd, none
+│   └── architectures/       #   layered, hexagonal, clean, ddd
+├── template/                # lo que recibe cada proyecto
+├── examples/                # manifiestos listos para usar
+├── tests/                   # unitarias, archivos esperados, contenedores reales
+└── docs/                    # diseño y guías
+```
+
+El diseño completo está en [docs/design.md](docs/design.md), en inglés.
 
 ## Plan
 

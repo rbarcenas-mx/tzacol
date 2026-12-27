@@ -28,7 +28,7 @@ A short wizard asks about your project and writes one file, `tzacol.json`, that 
   "databases": ["postgresql", "redis"],
   "method": "idd",
   "tdd": "guided",
-  "architecture": { "structure": "modular", "domain": "none" },
+  "architecture": { "structure": "simple", "domain": "none" },
   "team": {
     "mode": "team-review",
     "coordinator": "claude",
@@ -48,6 +48,31 @@ A short wizard asks about your project and writes one file, `tzacol.json`, that 
 | Architecture | Simple, layered, hexagonal or Clean, with or without DDD |
 
 API keys never go in the file. Each person signs in with their own accounts inside the container.
+
+## Project structure
+
+Adding a language, a database or an agent means adding a folder to `catalog/`. The generator doesn't change. This is the planned layout; folders appear as each stage is built.
+
+```
+tzacol/
+├── tzacol.sh  tzacol.ps1    # launchers: Mac, Linux and WSL / Windows
+├── generator/               # the image the generator runs in
+├── src/tzacol/              # wizard, manifest, catalog loader, renderer
+├── schema/                  # validation and completion for tzacol.json
+├── catalog/                 # the pieces: one folder each
+│   ├── languages/           #   python, node, java, go, dotnet
+│   ├── databases/           #   postgresql, redis, mysql, mongodb...
+│   ├── tools/               #   gh, gitleaks, trivy, playwright...
+│   ├── agents/              #   claude, codex
+│   ├── methods/             #   sdd, idd, none
+│   └── architectures/       #   layered, hexagonal, clean, ddd
+├── template/                # what every project receives
+├── examples/                # ready-to-use manifests
+├── tests/                   # unit, golden files, real containers
+└── docs/                    # design and guides
+```
+
+The full design is in [docs/design.md](docs/design.md).
 
 ## Roadmap
 
