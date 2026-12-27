@@ -63,7 +63,7 @@ Un asistente corto pregunta por tu proyecto y escribe un solo archivo, `tzacol.j
 | TDD | `strict`, `guided` u `off` |
 | Arquitectura | Simple, por capas, hexagonal o Clean, con o sin DDD |
 
-Las llaves de API nunca van en el archivo. Cada persona inicia sesión con sus propias cuentas dentro del contenedor. Tu llave SSH se queda en tu computadora: Git la usa a través de tu editor, solo mientras está conectado.
+Las llaves de API nunca van en el archivo. Cada persona inicia sesión con sus propias cuentas dentro del contenedor. Tu llave SSH se queda en tu computadora: Git la usa a través de tu editor, solo mientras está conectado ([cómo prepararla](docs/ssh.md), en inglés).
 
 ## Estructura del proyecto
 

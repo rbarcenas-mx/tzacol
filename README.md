@@ -62,7 +62,7 @@ A short wizard asks about your project and writes one file, `tzacol.json`, that 
 | TDD | `strict`, `guided` or `off` |
 | Architecture | Simple, layered, hexagonal or Clean, with or without DDD |
 
-API keys never go in the file. Each person signs in with their own accounts inside the container. Your SSH key stays on your computer: Git uses it through your editor, only while it is connected.
+API keys never go in the file. Each person signs in with their own accounts inside the container. Your SSH key stays on your computer: Git uses it through your editor, only while it is connected ([how to set it up](docs/ssh.md)).
 
 ## Project structure
 

@@ -122,6 +122,9 @@ cmd_up() {
   echo
   echo "Ready. Bridge: $folder"
   echo "Next: tzacol shell, or open the folder in your editor and choose \"Reopen in Container\"."
+  if ! ssh-add -l >/dev/null 2>&1; then
+    echo "Note: there is no SSH key loaded on this computer, so git push will not work inside. See $TZACOL_ROOT/docs/ssh.md"
+  fi
 }
 
 cmd_bridge() {

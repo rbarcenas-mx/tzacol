@@ -152,6 +152,14 @@ function Start-Environment([string[]]$Options) {
   Write-Host ''
   Write-Host "Ready. Bridge: $folder"
   Write-Host 'Next: tzacol.ps1 shell, or open the folder in your editor and choose "Reopen in Container".'
+  $loaded = $false
+  if (Get-Command ssh-add -ErrorAction SilentlyContinue) {
+    Invoke-Quiet { ssh-add -l } | Out-Null
+    $loaded = $LASTEXITCODE -eq 0
+  }
+  if (-not $loaded) {
+    Write-Host "Note: there is no SSH key loaded on this computer, so git push will not work inside. See $(Join-Path $Root 'docs/ssh.md')"
+  }
 }
 
 function Invoke-Bridge([string[]]$Arguments) {

@@ -50,6 +50,6 @@ lent = shutil.which("ssh-add") and subprocess.run(["ssh-add", "-l"], capture_out
 print(
     "ok    SSH key lent by the computer"
     if lent
-    else "note  no SSH key: open the project from your editor to use git push"
+    else "note  no SSH key: open the project from your editor, with the key loaded on your computer, to use git push"
 )
 sys.exit(1 if failures else 0)
