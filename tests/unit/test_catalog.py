@@ -16,8 +16,11 @@ def test_every_piece_is_complete(module):
         assert (module.folder / source).is_file()
     for files in module.get("role_files", {}).values():
         assert all((module.folder / source).is_file() for source in files)
-    if "adversary" in module.get("roles", []):
-        assert {"command", "model", "effort"} == module.get("adversary").keys() and module.get("efforts")
+    if {"adversary", "qa"} & set(module.get("roles", [])):
+        assert {"command", "model", "effort"} == module.get("reader").keys() and module.get("efforts")
+    if module.data["kind"] == "method":
+        assert module.get("qa")["reads"] and module.get("qa")["hint"]
+    assert all((module.folder / source).is_file() for source in module.get("qa_files", {}))
     for version in module.versions or [""]:
         text = module.part("Dockerfile.part", version) + module.part("service.yml", version)
         assert "{version}" not in text and "{data}" not in text

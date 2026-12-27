@@ -215,13 +215,15 @@ A separate role that writes acceptance tests from what was asked, never from the
 |---|---|
 | `sdd` | The specification and its acceptance criteria |
 | `idd` | The intent, the decisions and the slices of the feature |
-| `none` | A short criteria file per feature, written by a person |
+| `none` | A short criteria file per feature, written by a person in `criteria/` |
 
-QA works on a copy that holds only that source and its own tests. The code is absent, which is safer than a list of folders it must not open. It cannot run commands. By default a person approves the scenarios in words before any test is written.
+It also reads `docs/interface.md`, which says how the project is used from outside.
+
+QA works on a copy that holds only that source and its own tests. The code is absent, which is safer than a list of folders it must not open. It cannot run commands. It answers with text, and `tz-qa` writes the files, only in `acceptance/`. A person approves the scenarios in words before any test is written, and again if they change.
 
 Two levels:
 
-- **`protected`:** the tests live in the same repository, and the implementer is denied reading and editing them. A script the implementer runs could still read them. This is a guard against accidents, not against intent.
+- **`protected`:** the tests live in the same repository, and the implementer is denied reading and editing them. A script the implementer runs could still read them. This is a guard against accidents, not against intent. The implementer learns only which scenario passed and its source. The tests have names that the usual test commands do not find, because a failure would print them.
 - **`isolated`:** the tests live in another repository and run in another container. The implementer learns only which scenario passed or failed.
 
 ## Method, TDD and architecture
@@ -282,7 +284,7 @@ It is done when:
 - a message sent from the computer is answered from the container, and the other way around;
 - unit, golden and container tests pass on amd64 and arm64.
 
-**Stage 2, agents.** In four deliveries: roles and adversary; independent QA with its two levels; the CI checks for TDD and dependencies; and Codex as coordinator. The first one is done.
+**Stage 2, agents.** In four deliveries: roles and adversary; independent QA with its two levels; the CI checks for TDD and dependencies; and Codex as coordinator. The first one is done, and so is QA `protected`.
 
 **Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
 

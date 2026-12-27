@@ -9,5 +9,12 @@
   "seeds": {
     "INTENT.md": "intent/INTENT.md",
     "decisions.md": "intent/decisions.md"
+  },
+  "qa": {
+    "reads": [
+      "intent/**/*.md"
+    ],
+    "entry": "intent/INTENT.md",
+    "hint": "an entry of `intent/INTENT.md`, such as `I-01`"
   }
 }

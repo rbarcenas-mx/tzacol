@@ -64,8 +64,8 @@ RUN if [ -d /etc/claude-code/agents ]; then mkdir /etc/claude-code/.claude && mv
 RUN NPM_CONFIG_PREFIX=/usr/local npm install -g @openai/codex@0.164.0 && codex --version
 
 COPY --chmod=755 bin/ /usr/local/bin/
-# Who reviews and with what instructions. The agents cannot change it from inside.
-COPY adversary/ /etc/tzacol/adversary/
+# Who reviews and tests, and what they are told. The agents cannot change it from inside.
+COPY agents/ /etc/tzacol/agents/
 
 USER dev
 

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from tzacol.catalog import Catalog, Module, home, tzacol_version
-from tzacol.manifest import active, engines
+from tzacol.manifest import acceptance_language, active, engines
 
 RECORD = ".devcontainer/.tzacol.json"
 ENV = ".devcontainer/.env"
@@ -45,7 +45,7 @@ def select(manifest: dict, catalog: Catalog) -> Selection:
     return Selection(chosen + [(m, "") for m in others])
 
 
-def dockerfile(selection: Selection, reviewed: bool = False) -> str:
+def dockerfile(selection: Selection, readers: bool = False) -> str:
     based = next(((m, v) for m, v in selection.all("language") if m.get("base")), None)
     base = based[0].get("base").format(version=based[1]) if based else "debian:trixie-slim"
     core = ["ca-certificates", "curl", "git", "jq", "less", "openssh-client", "procps", "python3", "ripgrep"]
@@ -87,11 +87,9 @@ def dockerfile(selection: Selection, reviewed: bool = False) -> str:
         if part := module.part("Dockerfile.part", version):
             out += ["", f"# ---- {module.title}", part]
     out += ["", "COPY --chmod=755 bin/ /usr/local/bin/"]
-    if reviewed:
-        out += [
-            "# Who reviews and with what instructions. The agents cannot change it from inside.",
-            "COPY adversary/ /etc/tzacol/adversary/",
-        ]
+    if readers:
+        out += ["# Who reviews and tests, and what they are told. The agents cannot change it from inside."]
+        out += ["COPY agents/ /etc/tzacol/agents/"]
     out += ["", "USER dev"]
     for module, version in selection.pieces:
         if part := module.part("Dockerfile.user.part", version):
@@ -195,12 +193,12 @@ def rules(manifest: dict, catalog: Catalog) -> str:
     if architecture["principles"]:
         text += ["", *[f"- {catalog.principles[p]}" for p in architecture["principles"]]]
     working = active(manifest, catalog)
-    parts = [role for role in ("implementer", "adversary") if role in working]
+    parts = [role for role in ("implementer", "qa", "adversary") if role in working]
     if parts:
         text += ["", "## Team"]
-        text += [
-            f"\n{(home() / 'template' / 'rules' / f'team-{p}.md').read_text(encoding='utf-8').strip()}" for p in parts
-        ]
+        for part in parts:
+            rule = (home() / "template" / "rules" / f"team-{part}.md").read_text(encoding="utf-8").strip()
+            text += ["", rule.replace("{hint}", method.get("qa")["hint"])]
     text += ["", (home() / "template" / "rules" / "common.md").read_text(encoding="utf-8").strip()]
     return "\n".join(text) + "\n"
 
@@ -219,28 +217,29 @@ def role_files(working: dict[str, dict], catalog: Catalog) -> dict[str, str]:
     return files
 
 
-def adversary_files(manifest: dict, who: dict, catalog: Catalog) -> dict[str, str]:
-    """Who reviews and with what instructions. Any other engine of the project can also review, on request."""
-    reviewers = {}
+def agent_files(manifest: dict, working: dict[str, dict], catalog: Catalog) -> dict[str, str]:
+    """What tz-adversary and tz-qa need: who plays each role, how each engine reads, and what they are told."""
+    readers = {role: working[role] for role in ("adversary", "qa") if role in working}
+    if not readers:
+        return {}
+    installed = {}
     for name in engines(manifest):
         module = catalog.of("agent")[name]
-        if "adversary" not in module.get("roles", []):
-            continue
-        how, own = module.get("adversary"), who if name == who["engine"] else {}
-        model = own.get("model", "")
-        reviewers[name] = {
-            "title": module.title,
-            "login": module.get("login"),
-            "model": model,
-            "effort": own.get("effort", ""),
-            "efforts": module.get("efforts"),
-            "command": how["command"] + ([part.replace("{model}", model) for part in how["model"]] if model else []),
-            "effort_option": how["effort"],
-        }
-    files = {"adversary.json": json.dumps({"default": who["engine"], "engines": reviewers}, indent=2) + "\n"}
-    for path in sorted((home() / "template" / "adversary").glob("*.md")):
-        files[path.name] = path.read_text(encoding="utf-8")
-    return {f".devcontainer/adversary/{name}": text for name, text in files.items()}
+        if how := module.get("reader"):
+            installed[name] = {k: module.get(k) for k in ("title", "login", "efforts")} | how
+    roles = {}
+    for role, who in readers.items():
+        roles[role] = {"engine": who["engine"], "model": who.get("model", ""), "effort": who.get("effort", "")}
+    if "adversary" in roles:
+        roles["adversary"]["private"] = ["acceptance/"] if "qa" in roles else []
+    if "qa" in roles:
+        roles["qa"] |= catalog.of("method")[manifest["method"]].get("qa")
+        roles["qa"]["language"] = acceptance_language(manifest, catalog)
+    files = {"agents.json": json.dumps({"engines": installed, "roles": roles}, indent=2, ensure_ascii=False) + "\n"}
+    for role in readers:
+        for path in sorted((home() / "template" / "agents").glob(f"{role}-*.md")):
+            files[path.name] = path.read_text(encoding="utf-8")
+    return {f".devcontainer/agents/{name}": text for name, text in files.items()}
 
 
 def render(manifest: dict, catalog: Catalog) -> tuple[dict[str, str], dict[str, str]]:
@@ -250,23 +249,27 @@ def render(manifest: dict, catalog: Catalog) -> tuple[dict[str, str], dict[str, 
     owned = {
         ".devcontainer/.gitattributes": "* text eol=lf\n",
         ".devcontainer/.gitignore": ".env\ncerts/*.crt\n",
-        ".devcontainer/Dockerfile": dockerfile(selection, "adversary" in working),
+        ".devcontainer/Dockerfile": dockerfile(selection, bool({"adversary", "qa"} & working.keys())),
         ".devcontainer/RULES.md": rules(manifest, catalog),
         ".devcontainer/certs/README": "Company root certificates (.crt, PEM) go here. Git ignores them.\n",
         ".devcontainer/devcontainer.json": devcontainer(manifest, selection),
         ".devcontainer/docker-compose.yml": compose(manifest, selection),
     }
     owned |= role_files(working, catalog)
-    if "adversary" in working:
-        owned |= adversary_files(manifest, working["adversary"], catalog)
-    for utility in (*UTILITIES, *(["tz-adversary"] if "adversary" in working else [])):
+    owned |= agent_files(manifest, working, catalog)
+    scripts = [f"tz-{role}" for role in ("adversary", "qa") if role in working]
+    for utility in (*UTILITIES, *scripts, *(["tz_reader.py"] if scripts else [])):
         owned[f".devcontainer/bin/{utility}"] = (home() / "template" / "bin" / utility).read_text(encoding="utf-8")
     seeds = {}
     for module, _ in selection.pieces:
         for source, target in module.get("files", {}).items():
             owned[f".devcontainer/{target}"] = (module.folder / source).read_text(encoding="utf-8")
+        for source, target in (module.get("qa_files", {}) if "qa" in working else {}).items():
+            owned[f".devcontainer/{target}"] = (module.folder / source).read_text(encoding="utf-8")
         for source, target in module.get("seeds", {}).items():
             seeds[target] = (module.folder / source).read_text(encoding="utf-8")
+    if "qa" in working:
+        seeds["docs/interface.md"] = (home() / "template" / "interface.md").read_text(encoding="utf-8")
     if manifest["team"]:
         seeds["AGENTS.md"] = (
             f"# {manifest['name']}\n\nRead `.devcontainer/RULES.md` before you start: it holds the working rules.\n\n"

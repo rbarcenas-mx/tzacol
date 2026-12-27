@@ -15,7 +15,7 @@ In the story, the creators talk first and agree on what they want. Then they nam
 
 This project follows the same path. You say what you need: languages, databases, AI models, and how your agents work together. Tzacol joins the pieces into a development environment that runs in Docker on Windows, Mac and Linux. An independent reviewer, and tests the implementer never sees, tell you whether what got built is mud, wood or maize.
 
-> **Status: early development.** You can try Python, Node, PostgreSQL and Redis, with one agent or with a team: coordinator, implementer and adversary. Independent QA is not ready; the [roadmap](#roadmap) shows what is missing.
+> **Status: early development.** You can try Python, Node, PostgreSQL and Redis, with one agent or with a team: coordinator, implementer, adversary and independent QA. QA in a separate repository (`isolated`) is not ready; the [roadmap](#roadmap) shows what is missing.
 
 ## Try it
 

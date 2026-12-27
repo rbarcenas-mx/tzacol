@@ -203,6 +203,12 @@ def engines(manifest: dict) -> list[str]:
     return list(dict.fromkeys(r["engine"] for r in team.values() if isinstance(r, dict)))
 
 
+def acceptance_language(manifest: dict, catalog: Catalog) -> dict | None:
+    """How acceptance tests are written and run: with the first language of the project that can."""
+    found = (catalog.of("language")[name].get("acceptance") for name in manifest["languages"])
+    return next((how for how in found if how), None)
+
+
 def active(manifest: dict, catalog: Catalog) -> dict[str, dict]:
     """The roles that work today: {role: {"engine": ..., "model": ...}}. An engine only takes the roles it declares."""
     team = manifest["team"] or {}
@@ -216,8 +222,9 @@ def active(manifest: dict, catalog: Catalog) -> dict[str, dict]:
     # The implementer is a subagent of the coordinator, so both are the same engine.
     if can("coordinator") and can("implementer") and team["implementer"]["engine"] == team["coordinator"]["engine"]:
         result["implementer"] = team["implementer"]
-    if can("adversary"):
-        result["adversary"] = team["adversary"]
+    for role in ("adversary", "qa"):
+        if can(role):
+            result[role] = team[role]
     return result
 
 
@@ -236,8 +243,10 @@ def notes(manifest: dict, catalog: Catalog) -> list[str]:
         engine = agents[team["coordinator"]["engine"]]
         if "coordinator" not in engine.get("role_files", {}):
             out.append(t("pending_model", engine=engine.title))
-    if "qa" in team:
-        out.append(t("pending_qa"))
+    if "qa" in working and team["qa"]["tests"] == "isolated":
+        out.append(t("pending_isolated"))
+    if "qa" in working and not acceptance_language(manifest, catalog):
+        out.append(t("qa_without_language"))
     if manifest["tdd"] == "strict":
         out.append(t("pending_tdd"))
     if manifest["architecture"]["structure"] in ("hexagonal", "clean"):

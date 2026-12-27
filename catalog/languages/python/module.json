@@ -31,5 +31,23 @@
     "pyproject.toml",
     "requirements.txt",
     "setup.py"
-  ]
+  ],
+  "acceptance": {
+    "files": "^acceptance_[a-z0-9_]+\\.py$",
+    "guide": "pytest, in files called acceptance_NAME.py. Each test is a function called test_s01_what_it_shows, with the number of its scenario. Use only the standard library and pytest. There is no conftest.py: put fixtures in the same file.",
+    "run": [
+      "uv",
+      "run",
+      "--with",
+      "pytest",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "-o",
+      "python_files=acceptance_*.py",
+      "--junitxml={report}",
+      "{folder}"
+    ]
+  }
 }

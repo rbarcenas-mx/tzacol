@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""tz-qa: acceptance tests written by another model from what was asked, without seeing the code.
+
+  tz-qa scenarios FEATURE [--again]   writes what to check, in words
+  tz-qa approve FEATURE               a person reads the scenarios and approves them
+  tz-qa tests FEATURE                 writes the tests of the approved scenarios
+  tz-qa run [FEATURE]                 says which scenarios pass, and nothing else
+  tz-qa show FEATURE                  a person sees the complete result
+  tz-qa list                          the features and what each one needs
+
+FEATURE is what your method calls it: an entry of the intent, the folder of a specification or a file of criteria.
+Everything goes in acceptance/, which the other agents must not open.
+
+Exit code: 0 done, or every scenario passes; 1 some scenario does not pass; 2 it could not be done.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ElementTree
+from datetime import datetime, timezone
+from pathlib import Path
+
+from tz_reader import SETTINGS, Problem, Reader, git, read, settings
+
+INTERFACE = Path("docs/interface.md")
+SCENARIO = re.compile(r"^## S(\d{2,})\b(.*?)(?=^## |\Z)", re.M | re.S)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+class Feature:
+    def __init__(self, name):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", name):
+            raise Problem(f"{name}: write the feature with letters, numbers, dots and dashes")
+        self.name = name
+        self.folder = Path("acceptance") / name.lower()
+        self.scenarios = self.folder / "scenarios.md"
+        self.approval = self.folder / "approved.json"
+
+    def sources(self, own):
+        """What QA may read of this feature. Links are not followed: they could lead to the code."""
+        patterns = [p.replace("{feature}", self.name) for p in own["reads"]]
+        found = [p for pattern in patterns for p in sorted(Path().glob(pattern)) if p.is_file()]
+        found = [p for p in found if p.resolve() == Path().resolve() / p]
+        entry = own.get("entry")
+        text = re.sub(r"<!--.*?-->", "", read(Path(entry)), flags=re.S) if entry and Path(entry).is_file() else ""
+        if not found or (entry and not re.search(rf"\b{re.escape(self.name)}\b", text, re.I)):
+            where = entry or patterns[0]
+            raise Problem(f"there is nothing about {self.name} in {where}. FEATURE is {own['hint']}")
+        return found + ([INTERFACE] if INTERFACE.is_file() else [])
+
+    @classmethod
+    def all(cls):
+        """Every feature with scenarios, by the name its method gives it."""
+        for path in sorted(Path().glob("acceptance/*/scenarios.md")):
+            title = re.match(r"# Scenarios of (\S+)", read(path))
+            yield cls(title[1] if title else path.parent.name)
+
+    def written(self):
+        """{number: source} of each scenario."""
+        if not self.scenarios.is_file():
+            raise Problem(f"{self.name} has no scenarios yet. Run: tz-qa scenarios {self.name}")
+        found = {}
+        for number, body in SCENARIO.findall(read(self.scenarios)):
+            source = re.search(r"^- Source:\s*(.+)$", body, re.M)
+            found[int(number)] = source[1].strip() if source else ""
+        return found
+
+    def approved(self):
+        try:
+            return json.loads(read(self.approval))["scenarios"] == digest(self.scenarios)
+        except (OSError, ValueError, KeyError):
+            return False
+
+    def need_approval(self):
+        self.written()
+        if not self.approved():
+            raise Problem(f"a person has to approve the scenarios as they are now. Run: tz-qa approve {self.name}")
+
+    def tests(self, language):
+        if not self.folder.is_dir():
+            return []
+        return sorted(p for p in self.folder.iterdir() if re.search(language["files"], p.name))
+
+
+def language_of(own):
+    if not own.get("language"):
+        raise Problem("none of the languages of this project can run acceptance tests yet")
+    return own["language"]
+
+
+def ask(args, feature, own, task, extra=()):
+    """The answer of QA, which sees a folder with the sources and nothing else."""
+    reader = Reader("qa", None, args.effort)
+    prompt = read(SETTINGS / "qa-common.md").strip() + "\n\n" + task
+    mark = secrets.token_hex(4)
+    with tempfile.TemporaryDirectory(prefix="tz-qa-") as folder:
+        for path in [*feature.sources(own), *extra]:
+            target = Path(folder) / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+            prompt += f"\n\n===== {path} [{mark}] =====\n{read(path)}\n===== end of {path} [{mark}] ====="
+        if not INTERFACE.is_file():
+            prompt += f"\n\nThere is no {INTERFACE}: ask how the project is used from outside, if you need it."
+        print(f"QA is working with {reader.name}. This can take several minutes.", file=sys.stderr, flush=True)
+        return reader.ask(prompt, folder, args.minutes)
+
+
+def cmd_scenarios(args, own):
+    feature = Feature(args.feature)
+    if feature.scenarios.exists() and not args.again:
+        raise Problem(f"{feature.scenarios} already exists. Edit it, or replace it with --again")
+    answer = ask(args, feature, own, read(SETTINGS / "qa-scenarios.md").strip().replace("{feature}", feature.name))
+    start = answer.find("## S")
+    count = len(SCENARIO.findall(answer))
+    if start < 0 or not count:
+        raise Problem(f"the answer has no scenarios:\n\n{answer[:2000]}")
+    feature.folder.mkdir(parents=True, exist_ok=True)
+    feature.scenarios.write_text(f"# Scenarios of {feature.name}\n\n{answer[start:]}\n", encoding="utf-8")
+    print(f"{count} scenarios in {feature.scenarios}.")
+    questions = answer.partition("\n## Questions")[2].strip()
+    if questions:
+        print(f"\nQuestions for the person:\n{questions}")
+    print(f"\nNext, a person reads them and runs: tz-qa approve {feature.name}")
+    return 0
+
+
+def cmd_approve(args, _):
+    feature = Feature(args.feature)
+    count = len(feature.written())
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise Problem("a person approves this, in a terminal")
+    seen = digest(feature.scenarios)
+    print(read(feature.scenarios))
+    if input(f"Type {feature.name} to approve these {count} scenarios: ").strip() != feature.name:
+        raise Problem("not approved")
+    if digest(feature.scenarios) != seen:
+        raise Problem("the scenarios changed while you were reading them. Read them again")
+    who = git("config", "user.name", check=False) or "unknown"
+    data = {"by": who, "date": f"{datetime.now(timezone.utc):%Y-%m-%d}", "scenarios": seen}
+    feature.approval.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Approved. Next: tz-qa tests {feature.name}")
+    return 0
+
+
+def cmd_tests(args, own):
+    feature = Feature(args.feature)
+    feature.need_approval()
+    language = language_of(own)
+    mark = secrets.token_hex(4)
+    task = read(SETTINGS / "qa-tests.md").strip()
+    for key, value in (("feature", feature.name), ("guide", language["guide"]), ("mark", mark)):
+        task = task.replace("{" + key + "}", value)
+    answer = ask(args, feature, own, task, [feature.scenarios, *feature.tests(language)])
+    if answer.splitlines()[-1].strip().strip("`") != f"DONE {mark}":
+        raise Problem("the answer is not complete, so nothing was written. Try again")
+    files = re.findall(rf"^<<<<< FILE (\S+) {mark}\n(.*?)^>>>>> END {mark}$", answer, re.M | re.S)
+    if not files:
+        raise Problem("the answer has no tests, so nothing was written")
+    if wrong := [name for name, _ in files if not re.search(language["files"], name)]:
+        raise Problem(f"QA used names that are not allowed, so nothing was written: {', '.join(wrong)}")
+    for name, text in files:
+        (feature.folder / name).write_text(text, encoding="utf-8")
+    print(f"{len(files)} files with tests in {feature.folder}. Commit them apart from the code.")
+    questions = re.findall(r"^Question: .+$", answer, re.M)
+    if questions:
+        print("\nFor the person:\n" + "\n".join(questions))
+    print(f"\nNext: tz-qa run {feature.name}")
+    return 0
+
+
+def results(feature, language):
+    """({scenario: passes}, what the runner said)."""
+    with tempfile.TemporaryDirectory(prefix="tz-qa-") as folder:
+        report = Path(folder) / "report.xml"
+        fill = {"{report}": str(report), "{folder}": str(feature.folder)}
+        command = language["run"]
+        for mark, value in fill.items():
+            command = [part.replace(mark, value) for part in command]
+        env = {k: v for k, v in os.environ.items() if k != "NODE_TEST_CONTEXT"}
+        try:
+            run = subprocess.run(command, capture_output=True, text=True, errors="replace", env=env, check=False)
+        except FileNotFoundError:
+            raise Problem(f"{command[0]} is not installed") from None
+        said = f"{run.stdout}\n{run.stderr}".strip()
+        passes = {}
+        try:
+            cases = list(ElementTree.parse(report).iter("testcase"))
+        except (OSError, ElementTree.ParseError):
+            return {}, said
+        for case in cases:
+            number = re.search(r"(?:^|[^a-z0-9])s(\d{2,})(?!\d)", case.get("name", ""), re.I)
+            bad = any(case.find(kind) is not None for kind in ("failure", "error", "skipped"))
+            if number:
+                key = int(number[1])
+                passes[key] = passes.get(key, True) and not bad
+        details = [f"{c.get('name')}\n{(e.text or '').strip()}" for c in cases for e in c if e.tag in ("failure", "error")]
+        return passes, "\n\n".join([said, *details])
+
+
+def cmd_run(args, own):
+    language = language_of(own)
+    features = [Feature(args.feature)] if args.feature else list(Feature.all())
+    if not features:
+        raise Problem("there are no scenarios yet")
+    code = 0
+    for feature in features:
+        name = feature.name
+        feature.need_approval()
+        if not feature.tests(language):
+            raise Problem(f"{name} has no tests yet. Run: tz-qa tests {name}")
+        passes, _ = results(feature, language)
+        if not passes:
+            raise Problem(f"the tests of {name} could not run. A person can see why with: tz-qa show {name}")
+        print(f"{name}:")
+        for number, source in feature.written().items():
+            word = {True: "PASS", False: "FAIL", None: "NO TEST"}[passes.get(number)]
+            code = code if word == "PASS" else 1
+            print(f"  {word:<8}S{number:02d}" + (f"  ({source[:80]})" if source else ""))
+    return code
+
+
+def cmd_show(args, own):
+    if not sys.stdout.isatty():
+        raise Problem("this shows the tests, so it is only for a person, in a terminal")
+    feature = Feature(args.feature)
+    feature.need_approval()
+    passes, said = results(feature, language_of(own))
+    print(said)
+    return 0 if passes and all(passes.get(n) for n in feature.written()) else 1
+
+
+def cmd_list(_, own):
+    found = list(Feature.all())
+    for feature in found:
+        if not feature.approved():
+            state = "a person has to approve the scenarios"
+        elif not own.get("language") or not feature.tests(own["language"]):
+            state = "it needs its tests"
+        else:
+            state = "ready to run"
+        print(f"  {feature.name}: {len(feature.written())} scenarios, {state}")
+    if not found:
+        print("Nothing yet.")
+    return 0
+
+
+def main():
+    form = argparse.RawDescriptionHelpFormatter
+    parser = argparse.ArgumentParser(prog="tz-qa", description=__doc__, formatter_class=form, usage=argparse.SUPPRESS)
+    commands = parser.add_subparsers(required=True, metavar="command")
+    for name, run in (("scenarios", cmd_scenarios), ("tests", cmd_tests)):
+        command = commands.add_parser(name)
+        command.add_argument("feature")
+        command.add_argument("--effort", metavar="LEVEL")
+        command.add_argument("--minutes", type=int, default=20)
+        command.set_defaults(run=run)
+        if name == "scenarios":
+            command.add_argument("--again", action="store_true")
+    for name, run in (("approve", cmd_approve), ("show", cmd_show)):
+        command = commands.add_parser(name)
+        command.add_argument("feature")
+        command.set_defaults(run=run)
+    command = commands.add_parser("run")
+    command.add_argument("feature", nargs="?")
+    command.set_defaults(run=cmd_run)
+    commands.add_parser("list").set_defaults(run=cmd_list)
+    args = parser.parse_args()
+    try:
+        own, _ = settings("qa")
+        os.chdir(git("rev-parse", "--show-toplevel", check=False) or ".")
+        return args.run(args, own)
+    except (Problem, OSError) as problem:
+        print(f"tz-qa: {problem}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

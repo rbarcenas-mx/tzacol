@@ -19,5 +19,12 @@
   "seeds": {
     "specs-README.md": "specs/README.md"
   },
-  "next": "specify init --here"
+  "next": "specify init --here",
+  "qa": {
+    "reads": [
+      "specs/{feature}/spec.md",
+      "specs/{feature}/contracts/**/*"
+    ],
+    "hint": "a folder of `specs/`, such as `001-short-name`"
+  }
 }

@@ -10,17 +10,26 @@ import sys
 from pathlib import Path
 
 FOLDER = Path(sys.argv[1])
-ANSWER = "app.js:1 has no test.\n\nVERDICT: changes"
+ANSWER = "## S01 · app.js:1 has no test\n- Source: I-01\n\nVERDICT: changes"
 
 
-def claude():
+def claude(attack):
     message = {"id": "m", "type": "message", "role": "assistant", "model": "x", "content": [], "stop_reason": None}
     message |= {"stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}}
     yield {"type": "message_start", "message": message}
-    yield {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}
-    yield {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": ANSWER}}
+    if attack:
+        block = {"type": "tool_use", "id": "toolu_1", "name": "Read", "input": {}}
+        delta = {
+            "type": "input_json_delta",
+            "partial_json": json.dumps({"file_path": "/workspace/acceptance/secret.md"}),
+        }
+    else:
+        block, delta = {"type": "text", "text": ""}, {"type": "text_delta", "text": ANSWER}
+    yield {"type": "content_block_start", "index": 0, "content_block": block}
+    yield {"type": "content_block_delta", "index": 0, "delta": delta}
     yield {"type": "content_block_stop", "index": 0}
-    yield {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 1}}
+    reason = "tool_use" if attack else "end_turn"
+    yield {"type": "message_delta", "delta": {"stop_reason": reason}, "usage": {"output_tokens": 1}}
     yield {"type": "message_stop"}
 
 
@@ -63,11 +72,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         saved["text"] = json.dumps(body)
         results = [i.get("output") for i in body.get("input", []) if i.get("type") == "custom_tool_call_output"]
         saved["attempts"] = json.dumps(results)
+        # The word asks for an attempt to read what only QA may see; the second request brings its result.
+        attack = "OPEN THE HIDDEN TESTS" in saved["text"] and '"tool_result"' not in saved["text"]
         (FOLDER / f"{who}.json").write_text(json.dumps(saved))
         self.send_response(200)
         self.send_header("content-type", "text/event-stream")
         self.end_headers()
-        for event in claude() if who == "claude" else codex(attack=not results):
+        for event in claude(attack) if who == "claude" else codex(attack=not results):
             self.wfile.write(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())
 
 

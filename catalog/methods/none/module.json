@@ -5,5 +5,11 @@
   "platforms": [
     "linux/amd64",
     "linux/arm64"
-  ]
+  ],
+  "qa": {
+    "reads": [
+      "criteria/{feature}.md"
+    ],
+    "hint": "a file that a person writes in `criteria/`, such as `checkout` for `criteria/checkout.md`"
+  }
 }

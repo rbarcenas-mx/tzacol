@@ -26,7 +26,7 @@ def repo(tmp_path):
     folder = tmp_path / "repo"
     settings = tmp_path / "settings"
     settings.mkdir()
-    for text in (ROOT / "template" / "adversary").glob("*.md"):
+    for text in (ROOT / "template" / "agents").glob("*.md"):
         (settings / text.name).write_text(text.read_text())
     (tmp_path / "model.py").write_text(MODEL)
     folder.mkdir()
@@ -51,15 +51,16 @@ def repo(tmp_path):
             seen = tmp_path / "seen.json"
             seen.unlink(missing_ok=True)
             command = [sys.executable, str(tmp_path / "model.py"), str(seen), answer, str(fails)]
-            engine = {"title": "Other", "model": "m1", "login": "other login", "effort": "", "efforts": ["low", "high"]}
-            engine |= {"command": command, "effort_option": ["--effort", "{effort}"]}
-            small = {**engine, "title": "Small", "model": "", "command": [*command, "small"]}
-            data = {"default": "other", "engines": {"other": engine, "small": small}}
+            engine = {"title": "Other", "login": "other login", "efforts": ["low", "high"], "command": command}
+            engine |= {"model": ["--model", "{model}"], "effort": ["--effort", "{effort}"]}
+            small = {**engine, "title": "Small", "command": [*command, "small"]}
+            role = {"engine": "other", "model": "m1", "effort": "", "private": ["acceptance/"]}
+            data = {"engines": {"other": engine, "small": small}, "roles": {"adversary": role}}
             if configured:
-                (settings / "adversary.json").write_text(json.dumps(data))
+                (settings / "agents.json").write_text(json.dumps(data))
             env = {
                 **os.environ,
-                "TZ_ADVERSARY_SETTINGS": str(settings),
+                "TZ_AGENTS_DIR": str(settings),
                 "TZ_BACKUP_DIR": str(tmp_path / "backup"),
                 "SSH_AUTH_SOCK": "/lent",
                 "CLAUDECODE": "1",
@@ -137,6 +138,13 @@ def test_generated_and_binary_files_are_named_but_not_shown(repo):
     assert "package-lock.json" in repo.said and "logo.png" in repo.said
 
 
+def test_what_qa_wrote_is_not_shown_to_the_adversary(repo):
+    repo.write("app.py", "one = 2\n")
+    repo.write("acceptance/i-01/acceptance_x.py", "HIDDEN TEST\n")
+    seen = repo.review()
+    assert "HIDDEN TEST" not in seen["prompt"] and not any(f.startswith("acceptance") for f in seen["files"])
+
+
 def test_a_private_key_is_never_sent(repo):
     repo.write("notes.txt", "-----BEGIN OPENSSH " + "PRIVATE KEY-----\n")
     assert repo.review(code=2) is None
@@ -207,7 +215,7 @@ def test_the_reader_sees_the_project_and_nothing_else(repo, tmp_path):
             {"id": 1, "method": "tools/call", "params": {"name": name, "arguments": given}},
         ]
         text = "".join(json.dumps(m) + "\n" for m in messages)
-        command = [sys.executable, str(SCRIPT), "--serve", str(repo.path)]
+        command = [sys.executable, str(SCRIPT.with_name("tz_reader.py")), "--serve", str(repo.path)]
         result = subprocess.run(command, input=text, capture_output=True, text=True, check=True)
         answer = json.loads(result.stdout.splitlines()[-1])["result"]
         return answer["content"][0]["text"], answer["isError"]

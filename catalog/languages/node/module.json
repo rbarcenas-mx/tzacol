@@ -29,5 +29,16 @@
   ],
   "detect": [
     "package.json"
-  ]
+  ],
+  "acceptance": {
+    "files": "^[a-z0-9-]+\\.acceptance\\.m[jt]s$",
+    "guide": "the test runner of Node (node:test and node:assert/strict), in ES modules called NAME.acceptance.mjs. The title of each test starts with the number of its scenario: test('S01 what it shows', ...). Use only what Node includes.",
+    "run": [
+      "node",
+      "--test",
+      "--test-reporter=junit",
+      "--test-reporter-destination={report}",
+      "{folder}/*.acceptance.{mjs,mts}"
+    ]
+  }
 }

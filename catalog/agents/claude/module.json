@@ -33,7 +33,8 @@
   "roles": [
     "coordinator",
     "implementer",
-    "adversary"
+    "adversary",
+    "qa"
   ],
   "role_files": {
     "coordinator": {
@@ -51,7 +52,7 @@
     "xhigh",
     "max"
   ],
-  "adversary": {
+  "reader": {
     "command": [
       "claude",
       "-p",
@@ -70,5 +71,8 @@
       "--effort",
       "{effort}"
     ]
+  },
+  "qa_files": {
+    "roles/qa.json": "claude/managed-settings.d/qa.json"
   }
 }

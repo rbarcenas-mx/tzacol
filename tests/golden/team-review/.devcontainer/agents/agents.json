@@ -1,11 +1,8 @@
 {
-  "default": "codex",
   "engines": {
     "claude": {
       "title": "Claude Code",
       "login": "claude",
-      "model": "",
-      "effort": "",
       "efforts": [
         "low",
         "medium",
@@ -23,7 +20,11 @@
         "Read,Grep,Glob",
         "--no-session-persistence"
       ],
-      "effort_option": [
+      "model": [
+        "--model",
+        "{model}"
+      ],
+      "effort": [
         "--effort",
         "{effort}"
       ]
@@ -31,8 +32,6 @@
     "codex": {
       "title": "Codex",
       "login": "codex login",
-      "model": "",
-      "effort": "",
       "efforts": [
         "low",
         "medium",
@@ -65,9 +64,9 @@
         "-c",
         "project_doc_max_bytes=0",
         "-c",
-        "mcp_servers.project.command=\"tz-adversary\"",
+        "mcp_servers.project.command=\"python3\"",
         "-c",
-        "mcp_servers.project.args=[\"--serve\",\"{copy}\"]",
+        "mcp_servers.project.args=[\"/usr/local/bin/tz_reader.py\",\"--serve\",\"{copy}\"]",
         "-c",
         "mcp_servers.project.required=true",
         "--ignore-rules",
@@ -76,10 +75,45 @@
         "--color",
         "never"
       ],
-      "effort_option": [
+      "model": [
+        "--model",
+        "{model}"
+      ],
+      "effort": [
         "-c",
         "model_reasoning_effort=\"{effort}\""
       ]
+    }
+  },
+  "roles": {
+    "adversary": {
+      "engine": "codex",
+      "model": "",
+      "effort": "",
+      "private": [
+        "acceptance/"
+      ]
+    },
+    "qa": {
+      "engine": "claude",
+      "model": "",
+      "effort": "",
+      "reads": [
+        "intent/**/*.md"
+      ],
+      "entry": "intent/INTENT.md",
+      "hint": "an entry of `intent/INTENT.md`, such as `I-01`",
+      "language": {
+        "files": "^[a-z0-9-]+\\.acceptance\\.m[jt]s$",
+        "guide": "the test runner of Node (node:test and node:assert/strict), in ES modules called NAME.acceptance.mjs. The title of each test starts with the number of its scenario: test('S01 what it shows', ...). Use only what Node includes.",
+        "run": [
+          "node",
+          "--test",
+          "--test-reporter=junit",
+          "--test-reporter-destination={report}",
+          "{folder}/*.acceptance.{mjs,mts}"
+        ]
+      }
     }
   }
 }

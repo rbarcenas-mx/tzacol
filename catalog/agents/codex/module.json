@@ -26,7 +26,8 @@
   },
   "login": "codex login",
   "roles": [
-    "adversary"
+    "adversary",
+    "qa"
   ],
   "efforts": [
     "low",
@@ -34,7 +35,7 @@
     "high",
     "xhigh"
   ],
-  "adversary": {
+  "reader": {
     "command": [
       "codex",
       "exec",
@@ -61,9 +62,9 @@
       "-c",
       "project_doc_max_bytes=0",
       "-c",
-      "mcp_servers.project.command=\"tz-adversary\"",
+      "mcp_servers.project.command=\"python3\"",
       "-c",
-      "mcp_servers.project.args=[\"--serve\",\"{copy}\"]",
+      "mcp_servers.project.args=[\"/usr/local/bin/tz_reader.py\",\"--serve\",\"{copy}\"]",
       "-c",
       "mcp_servers.project.required=true",
       "--ignore-rules",

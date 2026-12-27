@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tz-qa scenarios:*)",
+      "Bash(tz-qa tests:*)",
+      "Bash(tz-qa run)",
+      "Bash(tz-qa run:*)",
+      "Bash(tz-qa list)"
+    ],
+    "deny": [
+      "Read(//workspace/acceptance/**)",
+      "Edit(//workspace/acceptance/**)",
+      "Bash(tz-qa approve:*)",
+      "Bash(tz-qa show:*)"
+    ]
+  }
+}

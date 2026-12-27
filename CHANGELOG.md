@@ -7,5 +7,6 @@
 - Python, Node, PostgreSQL and Redis; GitHub CLI, gitleaks and make; Claude Code and Codex.
 - Team modes with Claude Code as coordinator and implementer, with a model and an effort per role.
 - `tz-adversary`: Claude Code or Codex reviews a change, a plan or a list of decisions, on a copy it can only read.
+- `tz-qa`: another model writes the acceptance tests from what was asked, without the code. A person approves the scenarios, and the other agents only learn which ones pass.
 - Git over SSH with the key of the computer, lent by the editor and never stored in the container.
 - Rules and starting files for `sdd`, `idd` and `none`.
