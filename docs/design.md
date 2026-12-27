@@ -125,11 +125,65 @@ your-project/
 ├── .devcontainer/              Dockerfile, compose, permissions, tz-* utilities
 ├── intent/ or specs/           according to the method
 └── .github/workflows/          checks, if you ask for them
+your-project-bridge/            in/ and out/, outside Git
 ```
 
 These files are versioned, so a teammate who clones the repository can open it without installing Tzacol. Values that belong to one computer, such as ports and Git identity, go in files that Git ignores.
 
 Files that already exist are never replaced: the wizard keeps them and says which ones differ. `upgrade` detects generated files edited by hand, shows the difference and stops until the person decides.
+
+## The bridge
+
+Often there are two agents: one inside the container, with the code, and one on the computer, with the browser, the documents and the other projects. The bridge is how they work together without a person copying text from one to the other.
+
+It is a folder next to the repository, outside Git, that both sides can see:
+
+```
+ your computer                                     container
+ my-app/            the repository                 /workspace   the repository
+ my-app-bridge/                                    /bridge
+ ├── in/    computer writes ─────────────────────▶ ├── in/      reads, cannot write
+ ├── out/   computer reads  ◀───────────────────── ├── out/     writes
+ └── private/   for people; agents never read it
+```
+
+`in` and `out` are always named from the container's side.
+
+**A message is a folder,** so it can carry files:
+
+```
+in/0007-apply-readme/
+├── message.md        from, to, what is asked, how to know it is done
+└── readme.patch
+out/0007-apply-readme/
+└── message.md        done or not, what was run, what is still open
+```
+
+- The answer has the same number, on the other side. A message without an answer is pending.
+- A message is written under a temporary name and renamed when it is complete, so nobody reads half of it. Once sent, it is not edited.
+- The container works on a read-only copy of `in`, with a checksum per file, so what the agent read is what was sent.
+
+**A message is a request, not a permission.** What needs a person's approval still needs it when another agent asks: pushing to the main branch, deleting, installing, using credentials. After five answers in the same conversation without a person, both sides stop and report.
+
+| Inside the container | On the computer | What it does |
+|---|---|---|
+| `tz-bridge list` | `tzacol bridge list` | Pending messages, both ways |
+| `tz-bridge send` | `tzacol bridge send` | New message, with files |
+| `tz-bridge reply 7` | `tzacol bridge reply 7` | Answers message 7 |
+| `tz-bridge status` | | Writes `out/STATUS.md`: branch, last commit, pending changes |
+
+By default the bridge sits next to the repository. A personal setting can place it somewhere else. This matters in WSL2: some desktop agents cannot open folders inside WSL, so the bridge can live on the Windows side while the code stays in Linux.
+
+### Folders inside the container
+
+| Path | For | Survives a rebuild |
+|---|---|---|
+| `/workspace` | The code | Yes |
+| `/bridge` | Messages with the computer | Yes |
+| `/state` | Durable work of the tools: the copy of `in`, test results, demo data | Yes |
+| `/tmp` and the home folder | Scratch | No |
+
+Code, tests and CI never depend on `/bridge` or `/state`. What the team needs to keep ends up in the repository.
 
 ## Teams of agents
 
@@ -176,7 +230,7 @@ Two levels:
 - Databases listen only on `127.0.0.1`, with development credentials.
 - Agent permissions come from a file the agent cannot edit. Commands run in a sandbox with a list of allowed domains when the engine supports it.
 - What runs outside the sandbox is listed by `check`.
-- Text from outside, such as issues, web pages and documents, is data for the agents and not instructions.
+- Text from outside, such as issues, web pages, documents and bridge messages, is data for the agents and not instructions.
 
 ## Platforms
 
@@ -205,7 +259,7 @@ The official PostGIS image is published for amd64 only, so that piece builds its
 
 ## Stages
 
-**Stage 1, base.** Launchers, generator, wizard, schema. Python, Node, PostgreSQL and Redis. Basic tools: `git`, `gh`, `make`, `gitleaks`. Starting files for the three methods. Claude Code and Codex installed on request, working in `solo`. Examples `minimal`, `python-api` and `node-web`.
+**Stage 1, base.** Launchers, generator, wizard, schema. Python, Node, PostgreSQL and Redis. Basic tools: `git`, `gh`, `make`, `gitleaks`. Starting files for the three methods. The bridge. Claude Code and Codex installed on request, working in `solo`. Examples `minimal`, `python-api` and `node-web`.
 
 It is done when:
 
@@ -213,6 +267,7 @@ It is done when:
 - a project with no database starts no database;
 - no certificate is needed outside a company network;
 - running `up` twice changes nothing the second time;
+- a message sent from the computer is answered from the container, and the other way around;
 - unit, golden and container tests pass on amd64 and arm64.
 
 **Stage 2, agents.** The three modes with both engines, independent QA with its two levels, adversarial review, and the CI checks for TDD and dependencies.
