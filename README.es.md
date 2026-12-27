@@ -1,6 +1,7 @@
 <div align="center">
-  <img src="assets/tzacol-banner.svg" alt="Tzacol: entornos dockerizados" width="100%">
+  <img src="assets/tzacol-banner.svg" alt="Tzacol: hilos sueltos que se tejen en una tela roja con el nombre" width="100%">
   <br><br>
+  <p><strong>Declara tu stack y tus agentes. Obtén un entorno dockerizado.</strong></p>
   <p><a href="README.md">English</a> · Español</p>
 </div>
 

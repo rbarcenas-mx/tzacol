@@ -1,6 +1,7 @@
 <div align="center">
-  <img src="assets/tzacol-banner.svg" alt="Tzacol: dockerized environments" width="100%">
+  <img src="assets/tzacol-banner.svg" alt="Tzacol: loose threads woven into a red cloth with the name" width="100%">
   <br><br>
+  <p><strong>Declare your stack and your agents. Get a dockerized environment.</strong></p>
   <p>English · <a href="README.es.md">Español</a></p>
 </div>
 
