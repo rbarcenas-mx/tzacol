@@ -7,7 +7,7 @@ license = "Apache-2.0"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.15", "jsonschema>=4"]
+dev = ["pytest>=8", "ruff>=0.15", "jsonschema>=4", "shellcheck-py>=0.12"]
 
 [tool.ruff]
 line-length = 120

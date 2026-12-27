@@ -1,9 +1,9 @@
 # Contributing
 
-You need Docker, Python 3.12 or later, `make` and `shellcheck`.
+You need Docker, Python 3.12 or later and `make`.
 
 ```bash
-pip install pytest ruff jsonschema
+pip install pytest ruff jsonschema shellcheck-py
 make lint test
 make containers   # builds the examples for real; slower
 ```

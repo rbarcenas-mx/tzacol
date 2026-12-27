@@ -42,7 +42,9 @@ inside sh -c 'echo kept > /backup/kept'
 [ "$(inside cat /backup/kept)" = kept ]
 if grep -q '^  postgresql:' .devcontainer/docker-compose.yml; then
   step "PostgreSQL and Redis answer"
+  # shellcheck disable=SC2016  # the variables are the container's
   [ "$(inside sh -c 'psql "$DATABASE_URL" -Atc "select 1"')" = 1 ]
+  # shellcheck disable=SC2016
   [ "$(inside sh -c 'redis-cli -u "$REDIS_URL" ping')" = PONG ]
 fi
 printf '\n%s works.\n' "$example"
