@@ -15,17 +15,32 @@ In the story, the creators talk first and agree on what they want. Then they nam
 
 This project follows the same path. You say what you need: languages, databases, AI models, and how your agents work together. Tzacol joins the pieces into a development environment that runs in Docker on Windows, Mac and Linux. An independent reviewer, and tests the implementer never sees, tell you whether what got built is mud, wood or maize.
 
-> **Status: early development.** Nothing is ready to install yet. This page describes where the project is going, and the [roadmap](#roadmap) shows what exists.
+> **Status: early development.** The first stage can be tried: Python, Node, PostgreSQL and Redis, with one agent at a time. The team modes and independent QA are not ready; the [roadmap](#roadmap) shows what is missing.
+
+## Try it
+
+You need Docker. Clone Tzacol once, then run it inside your project:
+
+```bash
+git clone https://github.com/rbarcenas-mx/tzacol ~/tzacol
+cd my-app
+~/tzacol/tzacol.sh init    # a few questions; writes tzacol.json
+~/tzacol/tzacol.sh up      # builds and starts the environment
+~/tzacol/tzacol.sh shell
+```
+
+On Windows, in PowerShell: `powershell -ExecutionPolicy Bypass -File $HOME\tzacol\tzacol.ps1 init`. The questions are also in Spanish, with `TZACOL_LANG=es`.
 
 ## What you declare
 
-A short wizard asks about your project and writes one file, `tzacol.json`, that lives in your repository. This is a draft of the format:
+A short wizard asks about your project and writes one file, `tzacol.json`, that lives in your repository. For example:
 
 ```json
 {
+  "name": "my-app",
   "project": "product",
   "languages": { "python": "3.14", "node": "24" },
-  "databases": ["postgresql", "redis"],
+  "databases": { "postgresql": "18", "redis": "8" },
   "method": "idd",
   "tdd": "guided",
   "architecture": { "structure": "simple", "domain": "none" },

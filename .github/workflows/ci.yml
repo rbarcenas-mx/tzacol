@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "pytest>=8" "ruff>=0.15" "jsonschema>=4"
+      - run: make lint
+      - run: make test
+
+  launchers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The macOS launcher runs with the Bash that macOS includes
+        if: runner.os == 'macOS'
+        run: /bin/bash tzacol.sh version && /bin/bash tzacol.sh help
+      - name: The Windows launcher runs in PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\tzacol.ps1 version; .\tzacol.ps1 help
+      - name: The Windows launcher runs in PowerShell 7
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\tzacol.ps1 version; .\tzacol.ps1 help
+
+  containers:
+    needs: unit
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        example: [minimal, python-api, node-web]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/containers/run.sh ${{ matrix.example }}

@@ -1,0 +1,6 @@
+# Node comes from its official image, so no other download site is needed.
+COPY --from=node:{version}-trixie-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:{version}-trixie-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+ && node --version && npm --version

@@ -1,0 +1,13 @@
+{
+  "name": "idd",
+  "kind": "method",
+  "title": "Intent-driven",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "seeds": {
+    "INTENT.md": "intent/INTENT.md",
+    "decisions.md": "intent/decisions.md"
+  }
+}

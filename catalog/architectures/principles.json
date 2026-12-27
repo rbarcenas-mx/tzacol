@@ -1,0 +1,7 @@
+{
+  "kiss": "KISS: choose the simplest solution that meets the need.",
+  "yagni": "YAGNI: build only what is needed now.",
+  "solid": "SOLID: one reason to change per unit, and depend on abstractions at the borders.",
+  "cqrs": "CQRS: keep commands, which change state, apart from queries, which only read.",
+  "twelve-factor": "Twelve-factor: configuration in the environment, no state in the process, logs as a stream."
+}

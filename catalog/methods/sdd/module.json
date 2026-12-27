@@ -1,0 +1,23 @@
+{
+  "name": "sdd",
+  "kind": "method",
+  "title": "Spec-driven",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "requires": [
+    "python"
+  ],
+  "tools": [
+    "specify"
+  ],
+  "domains": [
+    "pypi.org",
+    "files.pythonhosted.org"
+  ],
+  "seeds": {
+    "specs-README.md": "specs/README.md"
+  },
+  "next": "specify init --here"
+}

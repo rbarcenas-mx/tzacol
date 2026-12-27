@@ -1,0 +1,12 @@
+{
+  "$schema": "../../schema/tzacol.schema.json",
+  "name": "python-api",
+  "project": "product",
+  "languages": { "python": "3.14" },
+  "databases": { "postgresql": "18", "redis": "8" },
+  "tools": ["gh", "gitleaks", "make"],
+  "method": "idd",
+  "tdd": "guided",
+  "architecture": { "structure": "hexagonal", "domain": "none", "principles": ["kiss", "yagni"] },
+  "team": { "mode": "solo", "coordinator": "claude" }
+}

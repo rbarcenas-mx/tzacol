@@ -77,6 +77,7 @@ Both end by showing the whole result, and any value can be changed before the fi
 
 | Key | Values |
 |---|---|
+| `name` | Name of the project, used for its containers |
 | `project` | `prototype`, `product`, `complex-domain` |
 | `languages` | Name and version, for example `{ "python": "3.14" }` |
 | `databases` | Any number, or none. Relational and non-relational |
@@ -141,17 +142,14 @@ It is a folder next to the repository, outside Git, that both sides can see:
 ```
  your computer                                 container
  my-app/          the repository               /workspace        the repository
- my-app-bridge/                                /state
- ├── in/      computer writes ───────────────▶ ├── in/           reads, cannot write
- ├── out/     computer reads  ◀─────────────── ├── out/          writes
- └── backup/  computer reads  ◀─────────────── ├── backup/       writes
-                                               ├── tmp/          ┐
-                                               ├── artifacts/    │ the container's own,
-                                               ├── demo/         │ in a Docker volume
-                                               └── backup-db/    ┘
+ my-app-bridge/
+ ├── in/      computer writes ───────────────▶ /state/in         reads, cannot write
+ ├── out/     computer reads  ◀─────────────── /state/out        writes
+ └── backup/  ◀──────────────────────────────▶ /backup           its own copies
+                                               /tmp              its own work in progress
 ```
 
-The same name is the same folder on both sides, and `in` and `out` are always named from the container's side. `in` is mounted read-only, so the rule does not depend on an agent following it. Secrets never go in the bridge.
+`/state` is only for communication. `in` and `out` are always named from the container's side. `in` is mounted read-only, so the rule does not depend on an agent following it. Secrets never go in the bridge.
 
 **A message is a folder,** so it can carry files:
 
@@ -180,21 +178,17 @@ By default the bridge sits next to the repository. A personal setting can place 
 
 ### Folders inside the container
 
-| Path | Variable | For | On the computer |
-|---|---|---|---|
-| `/state/in` | `TZ_IN_DIR` | Messages and files from the computer. Read-only | `my-app-bridge/in` |
-| `/state/out` | `TZ_OUT_DIR` | Answers, reports, `STATUS.md` | `my-app-bridge/out` |
-| `/state/backup` | `TZ_BACKUP_DIR` | Git bundles of the repository | `my-app-bridge/backup` |
-| `/state/tmp` | `TZ_TMP_DIR` | Work in progress that must outlive a rebuild | no |
-| `/state/artifacts` | `TZ_ARTIFACTS_DIR` | Test results, videos, reports. Safe to clean | no |
-| `/state/demo` | `TZ_DEMO_DIR` | Files of a lasting demo | no |
-| `/state/backup-db` | `TZ_DB_BACKUP_DIR` | Database dumps. They hold data, so they stay inside | no |
-
-`/workspace` holds the code. Everything above survives a rebuild. `/tmp` and the home folder do not.
+| Path | Variable | For | On the computer | Survives a rebuild |
+|---|---|---|---|---|
+| `/workspace` | | The code | The repository | Yes |
+| `/state/in` | `TZ_IN_DIR` | What the computer sends. Read-only | `my-app-bridge/in` | Yes |
+| `/state/out` | `TZ_OUT_DIR` | What the container answers, and `STATUS.md` | `my-app-bridge/out` | Yes |
+| `/backup` | `TZ_BACKUP_DIR` | Copies the container keeps for itself | `my-app-bridge/backup` | Yes |
+| `/tmp` | | Work in progress | no | No |
 
 Rules name the variable, not the path. `tz-paths` prints this table inside the container.
 
-Code, tests and CI never depend on `/state`. What the team needs to keep ends up in the repository.
+Code, tests and CI never depend on `/state` or `/backup`. What the team needs to keep ends up in the repository.
 
 ## Teams of agents
 

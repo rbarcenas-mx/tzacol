@@ -1,0 +1,28 @@
+{
+  "name": "codex",
+  "kind": "agent",
+  "title": "Codex",
+  "vendor": "openai",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "requires": [
+    "node"
+  ],
+  "tools": [
+    "codex"
+  ],
+  "domains": [
+    "registry.npmjs.org"
+  ],
+  "runtime_domains": [
+    "chatgpt.com",
+    "auth.openai.com",
+    "api.openai.com"
+  ],
+  "home": {
+    "codex-config": ".codex"
+  },
+  "login": "codex login"
+}

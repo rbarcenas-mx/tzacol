@@ -1,0 +1,35 @@
+{
+  "name": "python",
+  "kind": "language",
+  "title": "Python",
+  "versions": [
+    "3.14",
+    "3.13",
+    "3.12"
+  ],
+  "default": "3.14",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "base": "python:{version}-slim-trixie",
+  "tools": [
+    "python3",
+    "uv"
+  ],
+  "domains": [
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com",
+    "pypi.org",
+    "files.pythonhosted.org"
+  ],
+  "extensions": [
+    "ms-python.python"
+  ],
+  "detect": [
+    "pyproject.toml",
+    "requirements.txt",
+    "setup.py"
+  ]
+}

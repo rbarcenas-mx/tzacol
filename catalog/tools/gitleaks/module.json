@@ -1,0 +1,17 @@
+{
+  "name": "gitleaks",
+  "kind": "tool",
+  "title": "gitleaks",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "tools": [
+    "gitleaks"
+  ],
+  "domains": [
+    "github.com",
+    "release-assets.githubusercontent.com"
+  ],
+  "recommended": true
+}

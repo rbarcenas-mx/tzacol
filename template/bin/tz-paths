@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# tz-paths: the folders of this environment, what each is for and what the computer sees.
+set -u
+row() { printf '%-14s %-12s %-10s %s\n' "$1" "$2" "$3" "$4"; }
+row VARIABLE PATH COMPUTER FOR
+row - /workspace yes "the code"
+row TZ_IN_DIR "$TZ_IN_DIR" in/ "what the computer sends; read-only here"
+row TZ_OUT_DIR "$TZ_OUT_DIR" out/ "what the container answers"
+row TZ_BACKUP_DIR "$TZ_BACKUP_DIR" backup/ "copies the container keeps for itself; they survive a rebuild"
+row - /tmp no "work in progress; a rebuild empties it"

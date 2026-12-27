@@ -1,0 +1,16 @@
+postgresql:
+  image: postgres:{version}-trixie
+  restart: unless-stopped
+  environment:
+    POSTGRES_USER: app
+    POSTGRES_PASSWORD: app
+    POSTGRES_DB: app
+  ports:
+    - "127.0.0.1:${POSTGRESQL_PORT:-5432}:5432"
+  volumes:
+    - postgresql-data:{data}
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U app -d app"]
+    interval: 3s
+    timeout: 3s
+    retries: 30

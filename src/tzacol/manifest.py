@@ -1,0 +1,278 @@
+"""tzacol.json: reading, checking and filling in what was left out."""
+
+import json
+import re
+from pathlib import Path
+
+from tzacol.catalog import Catalog
+from tzacol.i18n import t
+
+FILE = "tzacol.json"
+TYPES = ("prototype", "product", "complex-domain")
+TDD = ("strict", "guided", "off")
+STRUCTURES = ("simple", "layered", "hexagonal", "clean", "existing")
+DOMAINS = ("none", "tactical-ddd", "ddd")
+MODES = ("solo", "team", "team-review")
+QA_TESTS = ("protected", "isolated")
+ROLES = ("coordinator", "implementer", "adversary")
+
+# What each project type sets when the person does not say otherwise.
+PRESETS = {
+    "prototype": {"tdd": "off", "structure": "simple", "domain": "none", "qa": None},
+    "product": {"tdd": "guided", "structure": "simple", "domain": "none", "qa": "protected"},
+    "complex-domain": {"tdd": "strict", "structure": "hexagonal", "domain": "ddd", "qa": "isolated"},
+}
+
+NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,49}$")
+SECRET = re.compile(
+    r"sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}"
+    r"|AIza[\w-]{30,}|xox[abprs]-[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY"
+)
+
+
+class ManifestError(Exception):
+    def __init__(self, problems: list[str]):
+        super().__init__("\n".join(problems))
+        self.problems = problems
+
+
+def slug(text: str) -> str:
+    """A project name Docker accepts, from a folder name."""
+    clean = re.sub(r"[^a-z0-9_-]+", "-", text.lower()).strip("-_")[:50]
+    return clean or "project"
+
+
+def load(path: Path, catalog: Catalog) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        raise ManifestError([t("missing_file", file=path.name)]) from None
+    except json.JSONDecodeError as error:
+        raise ManifestError([t("bad_json", file=path.name, line=error.lineno, detail=error.msg)]) from None
+    return resolve(data, catalog)
+
+
+def resolve(data: object, catalog: Catalog) -> dict:
+    """The complete manifest, or a ManifestError with every problem found."""
+    problems: list[str] = []
+
+    def options(values) -> str:
+        return ", ".join(values)
+
+    def one_of(key: str, value: object, valid) -> None:
+        if value not in valid:
+            problems.append(t("bad_value", key=key, value=json.dumps(value), valid=options(valid)))
+
+    def known(key: str, table: dict, valid) -> None:
+        for name in table:
+            if name not in valid:
+                problems.append(t("unknown_key", key=f"{key}{name}", valid=options(valid)))
+
+    if not isinstance(data, dict):
+        raise ManifestError([t("not_object")])
+    if SECRET.search(json.dumps(data)):
+        raise ManifestError([t("secret")])
+
+    keys = ("$schema", "name", "project", "languages", "databases", "tools", "method", "tdd", "architecture", "team")
+    known("", data, keys)
+
+    name = data.get("name")
+    if not isinstance(name, str) or not NAME.match(name):
+        problems.append(t("bad_name", value=json.dumps(name)))
+    project = data.get("project", "product")
+    one_of("project", project, TYPES)
+    preset = PRESETS.get(project if isinstance(project, str) else "", PRESETS["product"])
+
+    def versioned(key: str, kind: str) -> dict[str, str]:
+        """{"python": "3.14"}, or ["python"] for the default version."""
+        raw = data.get(key, {})
+        if isinstance(raw, list):
+            raw = {item: None for item in raw if isinstance(item, str)}
+        if not isinstance(raw, dict):
+            problems.append(t("bad_type", key=key))
+            return {}
+        result = {}
+        for item, version in raw.items():
+            module = catalog.of(kind).get(item)
+            if module is None:
+                problems.append(t("bad_value", key=key, value=json.dumps(item), valid=options(catalog.of(kind))))
+                continue
+            version = version or module.get("default")
+            if version not in module.versions:
+                problems.append(
+                    t("bad_value", key=f"{key}.{item}", value=json.dumps(version), valid=options(module.versions))
+                )
+                continue
+            result[item] = version
+        return result
+
+    languages = versioned("languages", "language")
+    databases = versioned("databases", "database")
+
+    tools = data.get("tools", [n for n, m in catalog.of("tool").items() if m.get("recommended")])
+    if not isinstance(tools, list):
+        problems.append(t("bad_type", key="tools"))
+        tools = []
+    for tool in tools:
+        one_of("tools", tool, catalog.of("tool"))
+
+    method = data.get("method", "none")
+    one_of("method", method, catalog.of("method"))
+    tdd = data.get("tdd", preset["tdd"])
+    one_of("tdd", tdd, TDD)
+
+    given = data.get("architecture", {})
+    if not isinstance(given, dict):
+        problems.append(t("bad_type", key="architecture"))
+        given = {}
+    known("architecture.", given, ("structure", "domain", "principles"))
+    architecture = {
+        "structure": given.get("structure", preset["structure"]),
+        "domain": given.get("domain", preset["domain"]),
+        "principles": given.get("principles", ["kiss", "yagni"]),
+    }
+    one_of("architecture.structure", architecture["structure"], STRUCTURES)
+    one_of("architecture.domain", architecture["domain"], DOMAINS)
+    if isinstance(architecture["principles"], list):
+        for principle in architecture["principles"]:
+            one_of("architecture.principles", principle, catalog.principles)
+    else:
+        problems.append(t("bad_type", key="architecture.principles"))
+
+    team = _team(data.get("team"), preset, catalog, problems, one_of, known)
+
+    if problems:
+        raise ManifestError(problems)
+    return {
+        "name": name,
+        "project": project,
+        "languages": languages,
+        "databases": databases,
+        "tools": tools,
+        "method": method,
+        "tdd": tdd,
+        "architecture": architecture,
+        "team": team,
+    }
+
+
+def _team(raw, preset, catalog, problems, one_of, known) -> dict | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        problems.append(t("bad_type", key="team"))
+        return None
+    known("team.", raw, ("mode", *ROLES, "qa"))
+    mode = raw.get("mode", "solo")
+    one_of("team.mode", mode, MODES)
+
+    def role(key: str, value: object, extra=()) -> dict:
+        value = {"engine": value} if isinstance(value, str) else value
+        if not isinstance(value, dict):
+            problems.append(t("bad_type", key=f"team.{key}"))
+            return {}
+        known(f"team.{key}.", value, ("engine", "model", *extra))
+        one_of(f"team.{key}.engine", value.get("engine"), catalog.of("agent"))
+        return dict(value)
+
+    if "coordinator" not in raw:
+        problems.append(t("missing_key", key="team.coordinator"))
+        return None
+    team = {"mode": mode, "coordinator": role("coordinator", raw["coordinator"])}
+    if mode != "solo":
+        team["implementer"] = role("implementer", raw.get("implementer", raw["coordinator"]))
+    if mode == "team-review":
+        team["adversary"] = role("adversary", raw.get("adversary", raw["coordinator"]))
+    default_qa = {"engine": team["coordinator"].get("engine"), "tests": preset["qa"]} if preset["qa"] else None
+    qa = raw.get("qa", default_qa if mode != "solo" else None)
+    if qa:
+        team["qa"] = role("qa", qa, ("tests",))
+        team["qa"].setdefault("tests", "protected")
+        one_of("team.qa.tests", team["qa"]["tests"], QA_TESTS)
+    return team
+
+
+def engines(manifest: dict) -> list[str]:
+    """The agents to install: every engine a role uses, once."""
+    team = manifest["team"] or {}
+    return list(dict.fromkeys(r["engine"] for r in team.values() if isinstance(r, dict)))
+
+
+def notes(manifest: dict, catalog: Catalog) -> list[str]:
+    """What is accepted but has no effect yet, and what the person should know."""
+    out = []
+    team = manifest["team"] or {}
+    if team.get("mode", "solo") != "solo":
+        out.append(t("pending_team", mode=team["mode"]))
+    if "qa" in team:
+        out.append(t("pending_qa"))
+    if manifest["tdd"] == "strict":
+        out.append(t("pending_tdd"))
+    if manifest["architecture"]["structure"] in ("hexagonal", "clean"):
+        out.append(t("pending_architecture"))
+    if "adversary" in team:
+        vendor = {n: m.get("vendor") for n, m in catalog.of("agent").items()}
+        builder = team.get("implementer", team["coordinator"])
+        if vendor[team["adversary"]["engine"]] == vendor[builder["engine"]]:
+            out.append(t("same_vendor"))
+    return out
+
+
+def schema(catalog: Catalog) -> dict:
+    """The JSON Schema for editors, built from the catalog so it never falls behind."""
+
+    def pieces(kind: str) -> dict:
+        modules = catalog.of(kind)
+        return {
+            "oneOf": [
+                {"type": "array", "items": {"enum": list(modules)}, "uniqueItems": True},
+                {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {n: {"enum": m.versions} for n, m in modules.items()},
+                },
+            ]
+        }
+
+    def role(**extra) -> dict:
+        engine = {"enum": list(catalog.of("agent"))}
+        properties = {"engine": engine, "model": {"type": "string"}, **extra}
+        full = {"type": "object", "required": ["engine"], "additionalProperties": False, "properties": properties}
+        return {"oneOf": [engine, full]}
+
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "tzacol.json",
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": False,
+        "properties": {
+            "$schema": {"type": "string"},
+            "name": {"type": "string", "pattern": NAME.pattern},
+            "project": {"enum": list(TYPES)},
+            "languages": pieces("language"),
+            "databases": pieces("database"),
+            "tools": {"type": "array", "items": {"enum": list(catalog.of("tool"))}, "uniqueItems": True},
+            "method": {"enum": list(catalog.of("method"))},
+            "tdd": {"enum": list(TDD)},
+            "architecture": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "structure": {"enum": list(STRUCTURES)},
+                    "domain": {"enum": list(DOMAINS)},
+                    "principles": {"type": "array", "items": {"enum": list(catalog.principles)}, "uniqueItems": True},
+                },
+            },
+            "team": {
+                "type": "object",
+                "required": ["coordinator"],
+                "additionalProperties": False,
+                "properties": {
+                    "mode": {"enum": list(MODES)},
+                    **{name: role() for name in ROLES},
+                    "qa": role(tests={"enum": list(QA_TESTS)}),
+                },
+            },
+        },
+    }

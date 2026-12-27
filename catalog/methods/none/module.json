@@ -1,0 +1,9 @@
+{
+  "name": "none",
+  "kind": "method",
+  "title": "None",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ]
+}

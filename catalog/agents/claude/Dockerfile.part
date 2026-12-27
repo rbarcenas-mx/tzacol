@@ -1,0 +1,2 @@
+# Permissions the project and the agent cannot change.
+COPY claude/managed-settings.json /etc/claude-code/managed-settings.json

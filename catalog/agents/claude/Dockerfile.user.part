@@ -1,0 +1,2 @@
+# The official installer. Claude Code updates itself afterwards, so its version is not pinned here.
+RUN curl -fsSL https://claude.ai/install.sh | bash

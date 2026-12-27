@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tzacol.json",
+  "type": "object",
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,49}$"
+    },
+    "project": {
+      "enum": [
+        "prototype",
+        "product",
+        "complex-domain"
+      ]
+    },
+    "languages": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "enum": [
+              "node",
+              "python"
+            ]
+          },
+          "uniqueItems": true
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "node": {
+              "enum": [
+                "26",
+                "24"
+              ]
+            },
+            "python": {
+              "enum": [
+                "3.14",
+                "3.13",
+                "3.12"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "databases": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "enum": [
+              "postgresql",
+              "redis"
+            ]
+          },
+          "uniqueItems": true
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "postgresql": {
+              "enum": [
+                "18",
+                "17"
+              ]
+            },
+            "redis": {
+              "enum": [
+                "8"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "gh",
+          "gitleaks",
+          "make"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "method": {
+      "enum": [
+        "idd",
+        "none",
+        "sdd"
+      ]
+    },
+    "tdd": {
+      "enum": [
+        "strict",
+        "guided",
+        "off"
+      ]
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "structure": {
+          "enum": [
+            "simple",
+            "layered",
+            "hexagonal",
+            "clean",
+            "existing"
+          ]
+        },
+        "domain": {
+          "enum": [
+            "none",
+            "tactical-ddd",
+            "ddd"
+          ]
+        },
+        "principles": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "kiss",
+              "yagni",
+              "solid",
+              "cqrs",
+              "twelve-factor"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "team": {
+      "type": "object",
+      "required": [
+        "coordinator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "solo",
+            "team",
+            "team-review"
+          ]
+        },
+        "coordinator": {
+          "oneOf": [
+            {
+              "enum": [
+                "claude",
+                "codex"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "engine"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "claude",
+                    "codex"
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "implementer": {
+          "oneOf": [
+            {
+              "enum": [
+                "claude",
+                "codex"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "engine"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "claude",
+                    "codex"
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "adversary": {
+          "oneOf": [
+            {
+              "enum": [
+                "claude",
+                "codex"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "engine"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "claude",
+                    "codex"
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "qa": {
+          "oneOf": [
+            {
+              "enum": [
+                "claude",
+                "codex"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "engine"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "engine": {
+                  "enum": [
+                    "claude",
+                    "codex"
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                },
+                "tests": {
+                  "enum": [
+                    "protected",
+                    "isolated"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

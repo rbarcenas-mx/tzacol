@@ -1,0 +1,33 @@
+{
+  "name": "claude",
+  "kind": "agent",
+  "title": "Claude Code",
+  "vendor": "anthropic",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "tools": [
+    "claude"
+  ],
+  "domains": [
+    "claude.ai",
+    "downloads.claude.ai"
+  ],
+  "runtime_domains": [
+    "api.anthropic.com"
+  ],
+  "env": {
+    "CLAUDE_CONFIG_DIR": "/home/dev/.claude"
+  },
+  "home": {
+    "claude-config": ".claude"
+  },
+  "extensions": [
+    "anthropic.claude-code"
+  ],
+  "files": {
+    "managed-settings.json": "claude/managed-settings.json"
+  },
+  "login": "claude"
+}

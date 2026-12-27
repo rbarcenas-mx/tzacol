@@ -1,0 +1,47 @@
+{
+  "name": "postgresql",
+  "kind": "database",
+  "title": "PostgreSQL",
+  "versions": [
+    "18",
+    "17"
+  ],
+  "default": "18",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "port": 5432,
+  "apt": [
+    "postgresql-client"
+  ],
+  "tools": [
+    "psql"
+  ],
+  "env": {
+    "DATABASE_URL": "postgresql://app:app@postgresql:5432/app"
+  },
+  "domains": [
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com"
+  ],
+  "vars": {
+    "17": {
+      "data": "/var/lib/postgresql/data"
+    },
+    "18": {
+      "data": "/var/lib/postgresql"
+    }
+  },
+  "volumes": [
+    "postgresql-data"
+  ],
+  "detect_words": [
+    "psycopg",
+    "asyncpg",
+    "pg8000",
+    "\"pg\"",
+    "postgres"
+  ]
+}

@@ -1,0 +1,1 @@
+Domain-driven design. Separate bounded contexts, each with its own model and language, and make explicit how they talk to each other. Inside each one: entities, immutable value objects and aggregates that protect their own rules.

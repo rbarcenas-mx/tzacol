@@ -1,0 +1,1 @@
+RUN NPM_CONFIG_PREFIX=/usr/local npm install -g @openai/codex@0.164.0 && codex --version

@@ -1,0 +1,33 @@
+{
+  "name": "node",
+  "kind": "language",
+  "title": "Node.js / TypeScript",
+  "versions": [
+    "26",
+    "24"
+  ],
+  "default": "24",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "apt": [
+    "libatomic1"
+  ],
+  "tools": [
+    "node",
+    "npm"
+  ],
+  "domains": [
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com",
+    "registry.npmjs.org"
+  ],
+  "extensions": [
+    "dbaeumer.vscode-eslint"
+  ],
+  "detect": [
+    "package.json"
+  ]
+}

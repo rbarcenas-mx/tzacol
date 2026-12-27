@@ -1,0 +1,2 @@
+# Spec Kit
+RUN uv tool install specify-cli==1.5.1

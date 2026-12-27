@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/tzacol.schema.json",
+  "name": "node-web",
+  "project": "product",
+  "languages": { "node": "24" },
+  "tools": ["gh", "gitleaks", "make"],
+  "method": "sdd",
+  "tdd": "guided",
+  "team": { "mode": "solo", "coordinator": "codex" }
+}

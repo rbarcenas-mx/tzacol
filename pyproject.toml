@@ -1,0 +1,25 @@
+[project]
+name = "tzacol"
+description = "Declare your stack and your agents. Get a dockerized environment."
+dynamic = ["version"]
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.15", "jsonschema>=4"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-include = ["template/bin/tz-bridge", "template/bin/tz-health"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"template/bin/*" = ["UP017"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
