@@ -83,3 +83,10 @@ def test_half_written_messages_are_ignored(bridge):
     (bridge.folder / "in" / ".0001-draft.99").mkdir(parents=True)
     (bridge.folder / "in" / "0002-no-message").mkdir()
     assert "Nothing pending" in bridge("container", "list")
+
+
+def test_a_private_key_never_goes_in(bridge):
+    (bridge.folder / "keys").mkdir()
+    (bridge.folder / "keys" / "id").write_text("-----BEGIN OPENSSH " + "PRIVATE KEY-----")
+    assert "private key" in bridge("computer", "send", "Keys", "--ask", "x", "keys", code=1)
+    assert "Nothing pending" in bridge("container", "list")

@@ -5,5 +5,7 @@ git config --global --replace-all safe.directory /workspace '^/workspace$'
 git config --global init.defaultBranch main
 [ -z "${TZ_GIT_NAME:-}" ] || git config --global user.name "$TZ_GIT_NAME"
 [ -z "${TZ_GIT_EMAIL:-}" ] || git config --global user.email "$TZ_GIT_EMAIL"
-if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then gh auth setup-git; fi
+# Git goes over SSH with the key of the computer, which the editor lends through its agent. No key is ever stored here.
+mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+[ -e "$HOME/.ssh/config" ] || printf 'Host *\n  StrictHostKeyChecking accept-new\n' > "$HOME/.ssh/config"
 tz-health

@@ -144,3 +144,11 @@ def test_init_without_questions(project, monkeypatch, lang):
     assert data["languages"] == {"node": "24"} and data["databases"] == {"postgresql": "18"}
     assert data["architecture"]["structure"] == "existing"
     assert main(["init", "--yes"]) == 1
+
+
+def test_nothing_from_the_ssh_folder_is_mounted(declare):
+    folder = declare(team={"coordinator": "claude"})
+    main(["generate"])
+    text = (folder / COMPOSE).read_text()
+    assert ".ssh" not in text and "SSH_AUTH_SOCK" not in text
+    assert "gh auth setup-git" not in (folder / ".devcontainer/bin/tz-setup").read_text()

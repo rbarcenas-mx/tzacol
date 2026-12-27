@@ -63,6 +63,9 @@ class Bridge:
         for file in files:
             if not Path(file).exists():
                 raise Problem(f"{file} does not exist")
+            for path in [Path(file), *Path(file).rglob("*")]:
+                if path.is_file() and re.search(rb"-----BEGIN [A-Z ]*PRIVATE KEY", path.read_bytes()):
+                    raise Problem(f"{path} holds a private key. Keys never go in the bridge.")
         names = [Path(f).name for f in files]
         if len(set(names)) != len(names) or "message.md" in names:
             raise Problem("two files have the same name, or one is called message.md")

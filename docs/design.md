@@ -232,6 +232,9 @@ Two levels:
 
 - The container isolates the project from the rest of the computer, but it shares the kernel. It is not a virtual machine.
 - The app container never gets the Docker socket.
+- **The SSH key stays on the computer.** Git goes over SSH, and the editor lends the key through its agent while it is connected. The key is never copied, no folder that holds it is mounted, and without a connected editor there is nothing to use. A process in the container can still ask the agent to sign while the editor is connected; `ssh-add -c` makes the computer confirm each use.
+- The bridge refuses files that hold a private key.
+- GitHub CLI is optional and separate: it signs in with its own token, for pull requests and issues, and Git does not use it.
 - Databases listen only on `127.0.0.1`, with development credentials.
 - Agent permissions come from a file the agent cannot edit. Commands run in a sandbox with a list of allowed domains when the engine supports it (stage 2).
 - What runs outside the sandbox is listed by `check`.
@@ -283,5 +286,5 @@ It is done when:
 
 ## Decisions
 
-1. **Sign-in to Claude, Codex and GitHub is per project,** so one project cannot use another's session. The cost is signing in once in each project. Sharing the session across the projects of one computer may come later as an option.
+1. **Sign-in to Claude, Codex and GitHub CLI is per project,** so one project cannot use another's session. The cost is signing in once in each project. Sharing the session across the projects of one computer may come later as an option.
 2. **Generated files are versioned,** so a teammate can open the repository without installing Tzacol. The alternative was to version only `tzacol.json`.
