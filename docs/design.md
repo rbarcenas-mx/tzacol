@@ -88,6 +88,7 @@ Both end by showing the whole result, and any value can be changed before the fi
 | `architecture.domain` | `none`, `tactical-ddd`, `ddd` |
 | `architecture.principles` | `kiss`, `yagni`, `solid`, `cqrs`, `twelve-factor` |
 | `team` | Mode, and engine, model and effort per role |
+| `sandbox` | Planned: domains, and commands that run outside it |
 
 Rules:
 
@@ -192,21 +193,9 @@ Code, tests and CI never depend on `/state` or `/backup`. What the team needs to
 
 ## Ports
 
-**Planned.** A container has a network of its own, so what listens on its `localhost` is not on the `localhost` of the computer. Today only the databases are published, and the editor forwards the rest while it is open.
+**Planned.** A container has a network of its own, so its `localhost` is not the one of the computer. A project will declare the ports it serves. `tzacol up` opens them on this computer, with the editor open or closed, and `tzacol up --lan` also on the local network, until the next `up` without it. A forwarder inside the container saves the project from listening on every address. Databases are never opened to the network.
 
-A project will declare the ports it serves, and each one has a reach:
-
-| Reach | Who can open it | How |
-|---|---|---|
-| This computer (default) | `http://localhost:PORT`, with the editor open or closed | `tzacol up` |
-| The local network | Other people, at `http://IP-OF-THE-COMPUTER:PORT` | `tzacol up --lan`, until the next `up` without it |
-
-- The port of the project goes in `tzacol.json`. The port of the computer goes in its own file, because it may be taken.
-- Docker cannot reach a server that listens only on the `localhost` of the container. A small forwarder inside joins both, so the project does not have to listen on every address.
-- Databases are never opened to the network.
-- `--lan` prints the address to share and a warning: there is no password in front, and anyone on that network can use what is published.
-- A browser does not treat `http://IP` as secure, as it does `localhost`: cookies marked `Secure` and some functions, such as the clipboard, stop working.
-- In WSL2 the network of Linux can be apart from the one of Windows. This has to be tested with Docker Desktop and with Docker installed inside WSL2.
+Details: [ports.md](ports.md).
 
 ## Teams of agents
 
@@ -252,6 +241,22 @@ Two levels:
 
 **Architecture.** Structure, domain and principles are separate questions because they combine. `hexagonal` and `clean` also add a dependency check to CI (`import-linter` for Python, `dependency-cruiser` for Node). Principles such as KISS or SOLID cannot be checked that way; they guide the agent and the reviewer.
 
+## The harness
+
+The harness is everything around a model that decides what it reads, what it may do and who checks the result. It has layers: the protection of the main branch, the container, the policy, the sandbox, the hooks, the roles, the settings of the project and the written rules.
+
+- A rule that matters goes in the highest layer that can enforce it. If it is only written, the documentation says so.
+- A lower layer can add limits. It cannot remove one from the policy.
+- Each engine has its own harness, and support for one does not carry over to another.
+
+What each layer does and what is still planned: [harness.md](harness.md).
+
+## The sandbox of Claude
+
+**Planned.** The container separates the project from the computer; the sandbox separates each command of the agent from the rest of the container. It is a choice of the project. If it cannot start, no command runs, and the agent cannot add a domain to its list. The container gets Docker's own seccomp profile plus only what the sandbox needs, never `privileged` or `unconfined`.
+
+Details, and what runs outside it: [sandbox.md](sandbox.md).
+
 ## Security
 
 - The container isolates the project from the rest of the computer, but it shares the kernel. It is not a virtual machine.
@@ -260,8 +265,7 @@ Two levels:
 - The bridge refuses files that hold a private key.
 - GitHub CLI is optional and separate: it signs in with its own token, for pull requests and issues, and Git does not use it.
 - Databases listen only on `127.0.0.1`, with development credentials.
-- Agent permissions come from a file the agent cannot edit. Commands run in a sandbox with a list of allowed domains when the engine supports it (stage 2).
-- What runs outside the sandbox is listed by `check`.
+- Agent permissions come from a file the agent cannot edit. See [the harness](harness.md) for each layer and what is still planned.
 - Text from outside, such as issues, web pages, documents and bridge messages, is data for the agents and not instructions.
 
 ## Platforms
@@ -302,11 +306,11 @@ It is done when:
 - a message sent from the computer is answered from the container, and the other way around;
 - unit, golden and container tests pass on amd64 and arm64.
 
-**Stage 2, agents.** In four deliveries: roles and adversary; independent QA with its two levels; the CI checks for TDD and dependencies; and Codex as coordinator. The first one is done, and so is QA `protected`.
+**Stage 2, agents.** In five deliveries: roles and adversary; independent QA with its two levels; the sandbox and the hooks of Claude; the CI checks for TDD and dependencies; and Codex as coordinator. The first one is done, and so is QA `protected`.
 
 **Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
 
-**Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, the command that fills `backup`, a readable copy of the code for tools that cannot enter the container, [ports](#ports) for this computer and the local network, and CI that runs only what a change touches.
+**Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, the command that fills `backup`, a readable copy of the code for tools that cannot enter the container, [ports](ports.md) for this computer and the local network, and CI that runs only what a change touches.
 
 ## Decisions
 

@@ -88,7 +88,15 @@ tzacol/
 └── docs/                    # diseño y guías
 ```
 
-El diseño completo está en [docs/design.md](docs/design.md), en inglés.
+Las decisiones y sus razones están en [docs/design.md](docs/design.md). Cada tema tiene su propia página, en inglés:
+
+| Página | Qué responde |
+|---|---|
+| [team.md](docs/team.md) | Quién hace qué, el adversario y el QA independiente |
+| [harness.md](docs/harness.md) | Qué hace cumplir cada capa alrededor de los agentes y qué es solo una regla |
+| [sandbox.md](docs/sandbox.md) | Qué puede tocar un comando del agente (planeado) |
+| [ports.md](docs/ports.md) | Cómo abrir lo que corre en el contenedor (planeado) |
+| [ssh.md](docs/ssh.md) | Cómo usar tu llave SSH sin copiarla |
 
 ## Plan
 

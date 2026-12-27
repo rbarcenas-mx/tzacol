@@ -60,3 +60,5 @@ Commit `acceptance/` apart from the code, and yourself: an agent that prints tha
 
 - **Enforced:** the adversary and QA cannot write or run commands, and QA never receives the code. Claude Code cannot open `acceptance/` with its own tools, nor approve scenarios. Agents cannot change roles, models or permissions from inside: those files belong to root, and a change in the repository has no effect until you rebuild.
 - **Only a rule:** that nobody reads the acceptance tests in another way, such as a script or `git show`; that the coordinator does not write code, that the adversary is called at all, and that its findings are answered. An agent could skip them. Look for the saved review before you merge.
+
+Every layer is in [harness.md](harness.md), and the sandbox that is planned for the commands, in [sandbox.md](sandbox.md).
