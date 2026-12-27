@@ -1,0 +1,61 @@
+<div align="center">
+  <img src="assets/tzacol-banner.svg" alt="Tzacol: hilos sueltos que se tejen en una tela roja con el nombre" width="100%">
+  <br><br>
+  <p><strong>Declara tu stack y tus agentes. Obtén el entorno.</strong></p>
+  <p><a href="README.md">English</a> · Español</p>
+</div>
+
+<br>
+
+# Tzacol
+
+**Tzacol** es el Constructor en el *Popol Vuh*, el libro maya k'iche' de la creación. El nombre, que hoy se escribe *Tz'aqol*, designa a quien construye juntando piezas: un muro de piedras, una comida de ingredientes, una tela de hilos.
+
+En la historia, los creadores primero conversan y se ponen de acuerdo en lo que quieren. Después lo nombran y toma forma. Su primera gente no sale bien. La de barro se deshace. La de madera no recuerda quién la hizo. La de maíz sí, y es la que se queda.
+
+Este proyecto sigue el mismo camino. Tú dices qué necesitas: lenguajes, bases de datos, modelos de IA y cómo trabajan juntos tus agentes. Tzacol une las piezas en un entorno de desarrollo que corre en Docker sobre Windows, Mac y Linux. Un revisor independiente, y pruebas que el implementador nunca ve, te dicen si lo que se construyó es barro, madera o maíz.
+
+> **Estado: desarrollo inicial.** Todavía no hay nada listo para instalar. Esta página describe hacia dónde va el proyecto, y el [plan](#plan) muestra lo que ya existe.
+
+## Qué declaras
+
+Un asistente corto pregunta por tu proyecto y escribe un solo archivo, `tzacol.json`, que vive en tu repositorio. Este es un borrador del formato:
+
+```json
+{
+  "project": "product",
+  "languages": { "python": "3.14", "node": "24" },
+  "databases": ["postgresql", "redis"],
+  "method": "idd",
+  "tdd": "guided",
+  "architecture": { "structure": "modular", "domain": "none" },
+  "team": {
+    "mode": "team-review",
+    "coordinator": "claude",
+    "implementer": "claude",
+    "qa": { "engine": "claude", "tests": "protected" },
+    "adversary": "codex"
+  }
+}
+```
+
+| Eliges | Opciones |
+|---|---|
+| Metodología | Guiada por especificación (`sdd`), por intención (`idd`) o ninguna (`none`) |
+| Equipo | Un modelo (`solo`), un coordinador con subagentes (`team`), o lo mismo más un revisor de otro proveedor (`team-review`) |
+| Pruebas de aceptación | En el repositorio pero vedadas al implementador (`protected`), o en un repositorio y contenedor aparte (`isolated`) |
+| TDD | `strict`, `guided` u `off` |
+| Arquitectura | Simple, por capas, hexagonal o Clean, con o sin DDD |
+
+Las llaves de API nunca van en el archivo. Cada persona inicia sesión con sus propias cuentas dentro del contenedor.
+
+## Plan
+
+- [ ] **Base:** manifiesto, asistente, lanzadores para Windows, Mac y Linux, Python, Node, PostgreSQL y Redis
+- [ ] **Agentes:** los tres modos de equipo con Claude y Codex, QA independiente y revisión adversarial
+- [ ] **Catálogo:** Java, Go, .NET, PostGIS, MySQL, MariaDB y MongoDB
+- [ ] **Trabajo en equipo:** varios repositorios en un entorno, copias desechables para pruebas, respaldos y una CI que corre solo lo que toca cada cambio
+
+## Licencia
+
+[Apache 2.0](LICENSE)

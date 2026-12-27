@@ -1,2 +1,61 @@
-# tzacol
-Declare your stack and your agents. Get the environment.
+<div align="center">
+  <img src="assets/tzacol-banner.svg" alt="Tzacol: loose threads woven into a red cloth that carries the name" width="100%">
+  <br><br>
+  <p><strong>Declare your stack and your agents. Get the environment.</strong></p>
+  <p>English · <a href="README.es.md">Español</a></p>
+</div>
+
+<br>
+
+# Tzacol
+
+**Tzacol** (tsa-KOL) is the Maker in the *Popol Vuh*, the K'iche' Maya book of creation. The name, written *Tz'aqol* today, means one who builds by joining parts: a wall from stones, a meal from ingredients, cloth from threads.
+
+In the story, the creators talk first and agree on what they want. Then they name it, and it takes shape. Their first people don't work out. The ones made of mud fall apart. The ones made of wood don't remember who made them. The ones made of maize do, and they stay.
+
+This project follows the same path. You say what you need: languages, databases, AI models, and how your agents work together. Tzacol joins the pieces into a development environment that runs in Docker on Windows, Mac and Linux. An independent reviewer, and tests the implementer never sees, tell you whether what got built is mud, wood or maize.
+
+> **Status: early development.** Nothing is ready to install yet. This page describes where the project is going, and the [roadmap](#roadmap) shows what exists.
+
+## What you declare
+
+A short wizard asks about your project and writes one file, `tzacol.json`, that lives in your repository. This is a draft of the format:
+
+```json
+{
+  "project": "product",
+  "languages": { "python": "3.14", "node": "24" },
+  "databases": ["postgresql", "redis"],
+  "method": "idd",
+  "tdd": "guided",
+  "architecture": { "structure": "modular", "domain": "none" },
+  "team": {
+    "mode": "team-review",
+    "coordinator": "claude",
+    "implementer": "claude",
+    "qa": { "engine": "claude", "tests": "protected" },
+    "adversary": "codex"
+  }
+}
+```
+
+| You choose | Options |
+|---|---|
+| Method | Spec-driven (`sdd`), intent-driven (`idd`) or `none` |
+| Team | One model (`solo`), a coordinator with subagents (`team`), or the same plus a reviewer from another vendor (`team-review`) |
+| Acceptance tests | In the repository but off limits to the implementer (`protected`), or in a separate repository and container (`isolated`) |
+| TDD | `strict`, `guided` or `off` |
+| Architecture | Simple, layered, hexagonal or Clean, with or without DDD |
+
+API keys never go in the file. Each person signs in with their own accounts inside the container.
+
+## Roadmap
+
+- [ ] **Base:** manifest, wizard, launchers for Windows, Mac and Linux, Python, Node, PostgreSQL and Redis
+- [ ] **Agents:** the three team modes with Claude and Codex, independent QA and adversarial review
+- [ ] **Catalog:** Java, Go, .NET, PostGIS, MySQL, MariaDB and MongoDB
+- [ ] **Teamwork:** several repositories in one environment, disposable trials, backups, and CI that runs only what a change touches
+
+## License
+
+[Apache 2.0](LICENSE)
