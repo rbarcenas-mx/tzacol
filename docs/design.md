@@ -1,8 +1,8 @@
 # Tzacol design
 
-**Status:** draft for review. **Date:** 2026-12-26.
+**Status:** approved for stage 1. **Date:** 2026-12-26.
 
-This document says what Tzacol is, how it is built and what stage 1 delivers. It is written so that someone can build stage 1 from it. Points marked **Proposed** are design calls that have not been discussed yet; the ones that need an answer are listed in [Open decisions](#open-decisions).
+This document says what Tzacol is, how it is built and what stage 1 delivers. It is written so that someone can build stage 1 from it.
 
 ## Why
 
@@ -125,7 +125,7 @@ your-project/
 ├── .devcontainer/              Dockerfile, compose, permissions, tz-* utilities
 ├── intent/ or specs/           according to the method
 └── .github/workflows/          checks, if you ask for them
-your-project-bridge/            in/ and out/, outside Git
+your-project-bridge/            in/, out/ and backup/, outside Git
 ```
 
 These files are versioned, so a teammate who clones the repository can open it without installing Tzacol. Values that belong to one computer, such as ports and Git identity, go in files that Git ignores.
@@ -139,15 +139,19 @@ Often there are two agents: one inside the container, with the code, and one on 
 It is a folder next to the repository, outside Git, that both sides can see:
 
 ```
- your computer                                     container
- my-app/            the repository                 /workspace   the repository
- my-app-bridge/                                    /bridge
- ├── in/    computer writes ─────────────────────▶ ├── in/      reads, cannot write
- ├── out/   computer reads  ◀───────────────────── ├── out/     writes
- └── private/   for people; agents never read it
+ your computer                                 container
+ my-app/          the repository               /workspace        the repository
+ my-app-bridge/                                /state
+ ├── in/      computer writes ───────────────▶ ├── in/           reads, cannot write
+ ├── out/     computer reads  ◀─────────────── ├── out/          writes
+ └── backup/  computer reads  ◀─────────────── ├── backup/       writes
+                                               ├── tmp/          ┐
+                                               ├── artifacts/    │ the container's own,
+                                               ├── demo/         │ in a Docker volume
+                                               └── backup-db/    ┘
 ```
 
-`in` and `out` are always named from the container's side.
+The same name is the same folder on both sides, and `in` and `out` are always named from the container's side. `in` is mounted read-only, so the rule does not depend on an agent following it. Secrets never go in the bridge.
 
 **A message is a folder,** so it can carry files:
 
@@ -161,7 +165,7 @@ out/0007-apply-readme/
 
 - The answer has the same number, on the other side. A message without an answer is pending.
 - A message is written under a temporary name and renamed when it is complete, so nobody reads half of it. Once sent, it is not edited.
-- The container works on a read-only copy of `in`, with a checksum per file, so what the agent read is what was sent.
+- The container records a checksum of each message the first time it sees it, and says so if the message changes afterwards.
 
 **A message is a request, not a permission.** What needs a person's approval still needs it when another agent asks: pushing to the main branch, deleting, installing, using credentials. After five answers in the same conversation without a person, both sides stop and report.
 
@@ -176,14 +180,21 @@ By default the bridge sits next to the repository. A personal setting can place 
 
 ### Folders inside the container
 
-| Path | For | Survives a rebuild |
-|---|---|---|
-| `/workspace` | The code | Yes |
-| `/bridge` | Messages with the computer | Yes |
-| `/state` | Durable work of the tools: the copy of `in`, test results, demo data | Yes |
-| `/tmp` and the home folder | Scratch | No |
+| Path | Variable | For | On the computer |
+|---|---|---|---|
+| `/state/in` | `TZ_IN_DIR` | Messages and files from the computer. Read-only | `my-app-bridge/in` |
+| `/state/out` | `TZ_OUT_DIR` | Answers, reports, `STATUS.md` | `my-app-bridge/out` |
+| `/state/backup` | `TZ_BACKUP_DIR` | Git bundles of the repository | `my-app-bridge/backup` |
+| `/state/tmp` | `TZ_TMP_DIR` | Work in progress that must outlive a rebuild | no |
+| `/state/artifacts` | `TZ_ARTIFACTS_DIR` | Test results, videos, reports. Safe to clean | no |
+| `/state/demo` | `TZ_DEMO_DIR` | Files of a lasting demo | no |
+| `/state/backup-db` | `TZ_DB_BACKUP_DIR` | Database dumps. They hold data, so they stay inside | no |
 
-Code, tests and CI never depend on `/bridge` or `/state`. What the team needs to keep ends up in the repository.
+`/workspace` holds the code. Everything above survives a rebuild. `/tmp` and the home folder do not.
+
+Rules name the variable, not the path. `tz-paths` prints this table inside the container.
+
+Code, tests and CI never depend on `/state`. What the team needs to keep ends up in the repository.
 
 ## Teams of agents
 
@@ -228,7 +239,7 @@ Two levels:
 - The container isolates the project from the rest of the computer, but it shares the kernel. It is not a virtual machine.
 - The app container never gets the Docker socket.
 - Databases listen only on `127.0.0.1`, with development credentials.
-- Agent permissions come from a file the agent cannot edit. Commands run in a sandbox with a list of allowed domains when the engine supports it.
+- Agent permissions come from a file the agent cannot edit. Commands run in a sandbox with a list of allowed domains when the engine supports it (stage 2).
 - What runs outside the sandbox is listed by `check`.
 - Text from outside, such as issues, web pages, documents and bridge messages, is data for the agents and not instructions.
 
@@ -259,7 +270,7 @@ The official PostGIS image is published for amd64 only, so that piece builds its
 
 ## Stages
 
-**Stage 1, base.** Launchers, generator, wizard, schema. Python, Node, PostgreSQL and Redis. Basic tools: `git`, `gh`, `make`, `gitleaks`. Starting files for the three methods. The bridge. Claude Code and Codex installed on request, working in `solo`. Examples `minimal`, `python-api` and `node-web`.
+**Stage 1, base.** Launchers, generator, wizard, schema. Python, Node, PostgreSQL and Redis. Basic tools: `git`, `gh`, `make`, `gitleaks`. Starting files for the three methods. The bridge and the container folders. Claude Code and Codex installed on request, working in `solo`. Examples `minimal`, `python-api` and `node-web`.
 
 It is done when:
 
@@ -274,9 +285,9 @@ It is done when:
 
 **Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
 
-**Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, backups, a demo on the local network, and CI that runs only what a change touches.
+**Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, the command that fills `backup`, a readable copy of the code for tools that cannot enter the container, a demo on the local network, and CI that runs only what a change touches.
 
-## Open decisions
+## Decisions
 
-1. **Sign-in to Claude, Codex and GitHub.** *Proposed:* one sign-in per project, so one project cannot use another's session, with an option to share it across the projects of the same computer. The alternative is to share by default, which is more comfortable and less isolated.
-2. **Generated files in Git.** *Proposed:* versioned, as described above. The alternative is to version only `tzacol.json`, which keeps the repository smaller but asks everyone to install Tzacol.
+1. **Sign-in to Claude, Codex and GitHub is per project,** so one project cannot use another's session. The cost is signing in once in each project. Sharing the session across the projects of one computer may come later as an option.
+2. **Generated files are versioned,** so a teammate can open the repository without installing Tzacol. The alternative was to version only `tzacol.json`.
