@@ -58,8 +58,30 @@ def test_taking_an_agent_away_fixes_the_roles(catalog):
 
 
 def test_the_advanced_path_asks_everything(catalog):
-    answers = ["2", "1", "1,2", "3", "3", "3.13", "17", "1", "1", "4", "3", "1,3", "3", "2", "1", "3", "2", ""]
+    answers = [
+        "2",
+        "1",
+        "1,2",
+        "3",
+        "3",
+        "3.13",
+        "17",
+        "1",
+        "1",
+        "4",
+        "3",
+        "1,3",
+        "3",
+        "2",
+        "1",
+        "3",
+        "2",
+        "web",
+        "web=5173, api=8000",
+        "",
+    ]
     manifest, _ = answer(catalog, answers, advanced=True)
+    assert manifest["ports"] == {"web": 5173, "api": 8000}
     assert manifest["languages"] == {"python": "3.13"} and manifest["databases"] == {"postgresql": "17"}
     assert manifest["architecture"] == {"structure": "clean", "domain": "ddd", "principles": ["kiss", "solid"]}
     assert manifest["team"]["coordinator"]["engine"] == "codex" and manifest["team"]["qa"]["tests"] == "isolated"

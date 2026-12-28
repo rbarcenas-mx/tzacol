@@ -87,6 +87,7 @@ Both end by showing the whole result, and any value can be changed before the fi
 | `architecture.structure` | `simple`, `layered`, `hexagonal`, `clean`, `existing` |
 | `architecture.domain` | `none`, `tactical-ddd`, `ddd` |
 | `architecture.principles` | `kiss`, `yagni`, `solid`, `cqrs`, `twelve-factor` |
+| `ports` | What the project serves, by name: `{ "web": 5173 }` |
 | `team` | Mode, and engine, model and effort per role |
 | `sandbox` | Planned: domains, and commands that run outside it |
 
@@ -193,7 +194,10 @@ Code, tests and CI never depend on `/state` or `/backup`. What the team needs to
 
 ## Ports
 
-**Planned.** A container has a network of its own, so its `localhost` is not the one of the computer. A project will declare the ports it serves. `tzacol up` opens them on this computer, with the editor open or closed, and `tzacol up --lan` also on the local network, until the next `up` without it. A forwarder inside the container saves the project from listening on every address. Databases are never opened to the network.
+A container has a network of its own, so its `localhost` is not the one of the computer. The project declares the ports it serves, and `tzacol up` opens them on this computer, with the editor open or closed.
+
+- Opening one to the network is a choice of one computer and one moment, `up --lan NAME`, so it is never in `tzacol.json`. With several ports, the person says which. Databases are never opened.
+- `tz-ports`, a small forwarder inside the container, saves the project from listening on every address. The price is that the project sees every visit as local.
 
 Details: [ports.md](ports.md).
 
@@ -310,7 +314,7 @@ It is done when:
 
 **Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
 
-**Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, the command that fills `backup`, a readable copy of the code for tools that cannot enter the container, [ports](ports.md) for this computer and the local network, and CI that runs only what a change touches.
+**Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, the command that fills `backup`, a readable copy of the code for tools that cannot enter the container, and CI that runs only what a change touches.
 
 ## Decisions
 

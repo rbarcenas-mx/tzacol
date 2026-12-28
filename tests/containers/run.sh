@@ -47,6 +47,31 @@ if grep -q '^  postgresql:' .devcontainer/docker-compose.yml; then
   # shellcheck disable=SC2016
   [ "$(inside sh -c 'redis-cli -u "$REDIS_URL" ping')" = PONG ]
 fi
+if grep -q 'TZ_PORTS:' .devcontainer/docker-compose.yml; then
+  step "what listens on localhost inside is seen from this computer, and from the network only with --lan"
+  port="$(sed -n 's/^APP_API_PORT="\(.*\)"$/\1/p' .devcontainer/.env)"
+  address="$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
+  serve() {
+    docker compose -f .devcontainer/docker-compose.yml exec -T -d -w /state/in app python3 -m http.server 8000 --bind 127.0.0.1
+    for _ in $(seq 20); do
+      if curl -fsS -o /dev/null "http://localhost:$port/" 2>/dev/null; then return; fi
+      sleep 0.5
+    done
+    echo "nothing answers on localhost:$port" >&2; exit 1
+  }
+  serve
+  if curl -fsS -m 3 -o /dev/null "http://$address:$port/" 2>/dev/null; then echo "it was already open to the network" >&2; exit 1; fi
+  grep -q "http://$address:$port" <<< "$("$root/tzacol.sh" up --lan api)"
+  serve
+  curl -fsS -o /dev/null "http://$address:$port/"
+  "$root/tzacol.sh" up > /dev/null
+  serve
+  if curl -fsS -m 3 -o /dev/null "http://$address:$port/" 2>/dev/null; then echo "it stayed open to the network" >&2; exit 1; fi
+  inside pkill -f http.server || true
+  inside pkill -x python3 || true
+  sleep 2
+  serve
+fi
 if [ -f .devcontainer/agents/agents.json ]; then
   step "the roles of the team"
   app="$(docker compose -f .devcontainer/docker-compose.yml ps -q app)"

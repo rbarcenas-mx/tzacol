@@ -24,6 +24,7 @@ PRESETS = {
 }
 
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]{0,99}$")
+PORT_NAME = re.compile(r"^[a-z][a-z0-9-]{0,19}$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,49}$")
 SECRET = re.compile(
     r"sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}"
@@ -74,7 +75,19 @@ def resolve(data: object, catalog: Catalog) -> dict:
     if SECRET.search(json.dumps(data)):
         raise ManifestError([t("secret")])
 
-    keys = ("$schema", "name", "project", "languages", "databases", "tools", "method", "tdd", "architecture", "team")
+    keys = (
+        "$schema",
+        "name",
+        "project",
+        "languages",
+        "databases",
+        "tools",
+        "method",
+        "tdd",
+        "architecture",
+        "ports",
+        "team",
+    )
     known("", data, keys)
 
     name = data.get("name")
@@ -140,6 +153,18 @@ def resolve(data: object, catalog: Catalog) -> dict:
     else:
         problems.append(t("bad_type", key="architecture.principles"))
 
+    ports = data.get("ports", {})
+    if not isinstance(ports, dict):
+        problems.append(t("bad_type", key="ports"))
+        ports = {}
+    for port_name, number in ports.items():
+        if not PORT_NAME.match(port_name):
+            problems.append(t("bad_port_name", value=json.dumps(port_name)))
+        if type(number) is not int or not 1 <= number <= 65535:
+            problems.append(t("bad_port", key=f"ports.{port_name}", value=json.dumps(number)))
+        elif list(ports.values()).count(number) > 1:
+            problems.append(t("repeated_port", key=f"ports.{port_name}", value=number))
+
     team = _team(data.get("team"), preset, catalog, problems, one_of, known)
 
     if problems:
@@ -153,6 +178,7 @@ def resolve(data: object, catalog: Catalog) -> dict:
         "method": method,
         "tdd": tdd,
         "architecture": architecture,
+        "ports": dict(ports),
         "team": team,
     }
 
@@ -310,6 +336,11 @@ def schema(catalog: Catalog) -> dict:
                     "domain": {"enum": list(DOMAINS)},
                     "principles": {"type": "array", "items": {"enum": list(catalog.principles)}, "uniqueItems": True},
                 },
+            },
+            "ports": {
+                "type": "object",
+                "additionalProperties": False,
+                "patternProperties": {PORT_NAME.pattern: {"type": "integer", "minimum": 1, "maximum": 65535}},
             },
             "team": {
                 "type": "object",

@@ -41,6 +41,7 @@ A short wizard asks about your project and writes one file, `tzacol.json`, that 
   "project": "product",
   "languages": { "python": "3.14", "node": "24" },
   "databases": { "postgresql": "18", "redis": "8" },
+  "ports": { "web": 5173 },
   "method": "idd",
   "tdd": "guided",
   "architecture": { "structure": "simple", "domain": "none" },
@@ -96,7 +97,7 @@ The decisions and their reasons are in [docs/design.md](docs/design.md). Each to
 | [team.md](docs/team.md) | Who does what, the adversary and independent QA |
 | [harness.md](docs/harness.md) | What each layer around the agents enforces, and what is only a rule |
 | [sandbox.md](docs/sandbox.md) | What a command of the agent can touch (planned) |
-| [ports.md](docs/ports.md) | How to open what runs in the container (planned) |
+| [ports.md](docs/ports.md) | How to open what runs in the container, on your computer and on your network |
 | [ssh.md](docs/ssh.md) | How to use your SSH key without copying it |
 
 ## Roadmap

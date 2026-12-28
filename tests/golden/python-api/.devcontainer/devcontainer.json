@@ -13,5 +13,14 @@
         "anthropic.claude-code"
       ]
     }
+  },
+  "portsAttributes": {
+    "8000": {
+      "label": "api",
+      "onAutoForward": "ignore"
+    },
+    "42000": {
+      "onAutoForward": "ignore"
+    }
   }
 }

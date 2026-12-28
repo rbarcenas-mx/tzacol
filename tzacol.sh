@@ -11,6 +11,7 @@ Usage: tzacol <command>     (run it inside your project)
        [--yes]              writes it with what it detects, without asking
   check                     says what would be generated, without writing
   up [--overwrite]          generates what is missing, builds and starts the environment
+     [--lan [NAMES]]        opens ports of the project to your network, until the next up without it
      [--bridge FOLDER]      where the bridge lives on this computer (remembered)
      [--ca FILE]            adds a company root certificate (.crt, PEM)
   upgrade                   the same as up, after updating Tzacol
@@ -76,10 +77,30 @@ generator() {
   docker run --rm $flags --network none --user "$(id -u):$(id -g)" \
     -v "$PROJECT:/project" \
     -e TZACOL_PROJECT=/project -e "TZACOL_PROJECT_NAME=$(basename "$PROJECT")" -e "TZACOL_LANG=$(language)" \
-    -e "TZACOL_USED_PORTS=$(used_ports)" \
+    -e "TZACOL_USED_PORTS=$(used_ports)" -e "TZACOL_LAN_IP=${LAN_IP:-}" \
     -e "TZACOL_GIT_NAME=$(git config --global user.name 2>/dev/null || true)" \
     -e "TZACOL_GIT_EMAIL=$(git config --global user.email 2>/dev/null || true)" \
     ${ids[@]+"${ids[@]}"} ${bridge[@]+"${bridge[@]}"} "$IMAGE" "$@"
+}
+
+lan_ip() {
+  # The address other computers use. In WSL2 it is the one of Windows, not the one of Linux.
+  if command -v powershell.exe >/dev/null 2>&1; then
+    # shellcheck disable=SC2016  # the variables are PowerShell's
+    powershell.exe -NoProfile -Command '(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4Address.IPAddress' \
+      2>/dev/null < /dev/null | tr -d '\r' | head -1
+  elif [ "$(uname -s)" = Darwin ]; then
+    ipconfig getifaddr "$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')" 2>/dev/null
+  else
+    ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1
+  fi || true
+}
+
+apart_from_windows() {
+  # Docker installed inside WSL2: by default its network is not the one of Windows, and nobody outside reaches it.
+  grep -qi microsoft /proc/version 2>/dev/null || return 1
+  case "$(docker info --format '{{.OperatingSystem}}' 2>/dev/null)" in *"Docker Desktop"*) return 1 ;; esac
+  [ "$(wslinfo --networking-mode 2>/dev/null)" != mirrored ]
 }
 
 project_name() {
@@ -99,11 +120,12 @@ bridge_folder() {
 compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 
 cmd_up() {
-  local overwrite="" ca=""
+  local overwrite="" ca="" lan=""
   BRIDGE=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --overwrite) overwrite="--overwrite"; shift ;;
+      --lan) lan="--lan="; shift; if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then lan="--lan=$1"; shift; fi ;;
       --bridge) [ -n "${2:-}" ] || fail "--bridge needs a folder"; mkdir -p "$2"; BRIDGE="$(cd "$2" && pwd -P)"; shift 2 ;;
       --ca) [ -f "${2:-}" ] || fail "--ca needs a file that exists"; ca="$2"; shift 2 ;;
       *) fail "unknown option: $1" ;;
@@ -112,7 +134,7 @@ cmd_up() {
   if [ -n "$ca" ]; then
     grep -q 'BEGIN CERTIFICATE' "$ca" || fail "$ca is not a PEM certificate (it must contain BEGIN CERTIFICATE)"
   fi
-  generator generate $overwrite
+  generator generate ${overwrite:+"$overwrite"} ${lan:+"$lan"}
   if [ -n "$ca" ]; then tr -d '\r' < "$ca" > "$PROJECT/.devcontainer/certs/company.crt"; fi
   local folder
   folder="$(bridge_folder)"
@@ -121,6 +143,12 @@ cmd_up() {
   compose exec -T app tz-setup
   echo
   echo "Ready. Bridge: $folder"
+  LAN_IP=""
+  if [ -n "$lan" ]; then LAN_IP="$(lan_ip)"; fi
+  generator ports
+  if [ -n "$lan" ] && apart_from_windows; then
+    echo "Note: Docker runs inside WSL2, whose network other computers do not reach. See $TZACOL_ROOT/docs/ports.md"
+  fi
   echo "Next: tzacol shell, or open the folder in your editor and choose \"Reopen in Container\"."
   if ! ssh-add -l >/dev/null 2>&1; then
     echo "Note: there is no SSH key loaded on this computer, so git push will not work inside. See $TZACOL_ROOT/docs/ssh.md"

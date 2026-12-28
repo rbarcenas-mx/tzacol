@@ -93,5 +93,14 @@
   "option_mode_team-review": "Lo mismo, más un adversario que revisa",
   "option_qa_no": "No",
   "option_qa_protected": "Protegidas: en este repositorio, vedadas al implementador",
-  "option_qa_isolated": "Aisladas: en otro repositorio y contenedor"
+  "option_qa_isolated": "Aisladas: en otro repositorio y contenedor",
+  "bad_port_name": "ports: {value} no es válido. Usa minúsculas, números y -, hasta 20 caracteres, por ejemplo web.",
+  "bad_port": "{key}: {value} no es un puerto. Usa un número del 1 al 65535.",
+  "repeated_port": "{key}: {value} está repetido.",
+  "bad_lan": "--lan necesita los nombres de los puertos que se abren a tu red, por ejemplo --lan web. Este proyecto tiene: {list}",
+  "no_ports": "--lan no tiene qué abrir: declara los puertos del proyecto en `ports`, por ejemplo {{\"web\": 5173}}.",
+  "your_ip": "TU-IP",
+  "on_lan": "{name}: {url}  (cualquiera en tu red, sin contraseña, hasta el siguiente `up` sin --lan)",
+  "ask_ports": "¿Qué puertos sirve el proyecto? Por ejemplo web=5173, api=8000. 0 para ninguno [{default}]: ",
+  "row_ports": "Puertos"
 }

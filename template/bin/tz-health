@@ -30,6 +30,13 @@ for service in split("TZ_SERVICES"):
         check(host, True)
     except OSError as error:
         check(host, False, f"no answer on port {port}: {error}")
+for item in split("TZ_PORTS"):
+    name, _, port = item.split(":")
+    try:  # not a failure: the project may not be running
+        socket.create_connection(("localhost", int(port)), timeout=2).close()
+        print(f"ok    {name} answers on localhost:{port}")
+    except OSError:
+        print(f"note  {name}: nothing listens on localhost:{port} yet")
 for key in ("TZ_OUT_DIR", "TZ_BACKUP_DIR"):
     path = os.environ[key]
     check(path, os.access(path, os.W_OK), "cannot write")

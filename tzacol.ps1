@@ -18,6 +18,7 @@ Usage: tzacol.ps1 <command>     (run it inside your project)
        [--yes]              writes it with what it detects, without asking
   check                     says what would be generated, without writing
   up [--overwrite]          generates what is missing, builds and starts the environment
+     [--lan [NAMES]]        opens ports of the project to your network, until the next up without it
      [--bridge FOLDER]      where the bridge lives on this computer (remembered)
      [--ca FILE]            adds a company root certificate (.crt, PEM)
   upgrade                   the same as up, after updating Tzacol
@@ -90,10 +91,17 @@ function Get-TerminalFlag {
   return '-it'
 }
 
-function Invoke-Generator([string[]]$Arguments, [string]$Bridge = '') {
+# The address other computers use.
+function Get-LanAddress {
+  $ErrorActionPreference = 'SilentlyContinue'
+  $network = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1
+  return "$(@($network.IPv4Address)[0].IPAddress)"
+}
+
+function Invoke-Generator([string[]]$Arguments, [string]$Bridge = '', [string]$LanAddress = '') {
   $run = @('run', '--rm', (Get-TerminalFlag), '--network', 'none', '-v', "${Project}:/project",
     '-e', 'TZACOL_PROJECT=/project', '-e', "TZACOL_PROJECT_NAME=$(Split-Path $Project -Leaf)", '-e', "TZACOL_LANG=$(Get-Language)",
-    '-e', "TZACOL_USED_PORTS=$(Get-UsedPorts)", '-e', "TZACOL_GIT_NAME=$(Get-GitValue 'user.name')", '-e', "TZACOL_GIT_EMAIL=$(Get-GitValue 'user.email')")
+    '-e', "TZACOL_USED_PORTS=$(Get-UsedPorts)", '-e', "TZACOL_LAN_IP=$LanAddress", '-e', "TZACOL_GIT_NAME=$(Get-GitValue 'user.name')", '-e', "TZACOL_GIT_EMAIL=$(Get-GitValue 'user.email')")
   if ($Bridge) { $run += @('-e', "TZACOL_BRIDGE=$Bridge") }
   $run += $Image
   $run += $Arguments
@@ -122,11 +130,15 @@ function Invoke-Compose([string[]]$Arguments) {
 }
 
 function Start-Environment([string[]]$Options) {
-  $generate = @('generate'); $bridge = ''; $ca = ''
+  $generate = @('generate'); $bridge = ''; $ca = ''; $address = ''
   for ($i = 0; $i -lt $Options.Count; $i++) {
     $next = if ($i + 1 -lt $Options.Count) { $Options[$i + 1] } else { '' }
     switch ($Options[$i]) {
       '--overwrite' { $generate += '--overwrite' }
+      '--lan' {
+        $address = Get-LanAddress
+        if ($next -and -not $next.StartsWith('--')) { $generate += "--lan=$next"; $i++ } else { $generate += '--lan=' }
+      }
       '--bridge' {
         if (-not $next) { Stop-Tzacol '--bridge needs a folder' }
         # Docker accepts forward slashes on Windows, and they need no escaping in the .env file.
@@ -151,6 +163,7 @@ function Start-Environment([string[]]$Options) {
   Invoke-Compose @('exec', '-T', 'app', 'tz-setup')
   Write-Host ''
   Write-Host "Ready. Bridge: $folder"
+  Invoke-Generator @('ports') '' $address
   Write-Host 'Next: tzacol.ps1 shell, or open the folder in your editor and choose "Reopen in Container".'
   $loaded = $false
   if (Get-Command ssh-add -ErrorAction SilentlyContinue) {

@@ -42,6 +42,7 @@ Un asistente corto pregunta por tu proyecto y escribe un solo archivo, `tzacol.j
   "project": "product",
   "languages": { "python": "3.14", "node": "24" },
   "databases": { "postgresql": "18", "redis": "8" },
+  "ports": { "web": 5173 },
   "method": "idd",
   "tdd": "guided",
   "architecture": { "structure": "simple", "domain": "none" },
@@ -95,7 +96,7 @@ Las decisiones y sus razones están en [docs/design.md](docs/design.md). Cada te
 | [team.md](docs/team.md) | Quién hace qué, el adversario y el QA independiente |
 | [harness.md](docs/harness.md) | Qué hace cumplir cada capa alrededor de los agentes y qué es solo una regla |
 | [sandbox.md](docs/sandbox.md) | Qué puede tocar un comando del agente (planeado) |
-| [ports.md](docs/ports.md) | Cómo abrir lo que corre en el contenedor (planeado) |
+| [ports.md](docs/ports.md) | Cómo abrir lo que corre en el contenedor, en tu equipo y en tu red |
 | [ssh.md](docs/ssh.md) | Cómo usar tu llave SSH sin copiarla |
 
 ## Plan

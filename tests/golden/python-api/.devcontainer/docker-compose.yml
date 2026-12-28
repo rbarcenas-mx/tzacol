@@ -9,19 +9,22 @@ services:
         UID: "${TZACOL_UID:-1000}"
         GID: "${TZACOL_GID:-1000}"
     init: true
-    command: sleep infinity
+    command: ["sh", "-c", "while :; do tz-ports; sleep 1; done"]
     environment:
       TZ_IN_DIR: "/state/in"
       TZ_OUT_DIR: "/state/out"
       TZ_BACKUP_DIR: "/backup"
       TZ_PROJECT: "python-api"
       TZ_SERVICES: "postgresql:5432,redis:6379"
+      TZ_PORTS: "api:42000:8000"
       TZ_TOOLS: "git,python3,uv,psql,redis-cli,gh,gitleaks,make,claude"
       DATABASE_URL: "postgresql://app:app@postgresql:5432/app"
       REDIS_URL: "redis://redis:6379/0"
       CLAUDE_CONFIG_DIR: "/home/dev/.claude"
       TZ_GIT_NAME: "${TZACOL_GIT_NAME:-}"
       TZ_GIT_EMAIL: "${TZACOL_GIT_EMAIL:-}"
+    ports:
+      - "${APP_API_ADDRESS:-127.0.0.1}:${APP_API_PORT:-8000}:42000"
     volumes:
       - ..:/workspace
       - type: bind

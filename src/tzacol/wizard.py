@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from tzacol.catalog import Catalog
 from tzacol.i18n import t
-from tzacol.manifest import DOMAINS, MODES, PRESETS, QA_TESTS, STRUCTURES, TDD, TYPES
+from tzacol.manifest import DOMAINS, MODES, PORT_NAME, PRESETS, QA_TESTS, STRUCTURES, TDD, TYPES
 
 QUICK = ("languages", "databases", "ai", "method", "project")
 
@@ -21,6 +21,7 @@ class Wizard:
             "project": "product",
             "tools": [n for n, m in catalog.of("tool").items() if m.get("recommended")],
             "principles": ["kiss", "yagni"],
+            "ports": {},
         }
 
     def able(self, role: str) -> list[str]:
@@ -73,7 +74,7 @@ class Wizard:
                 rows += ["implementer", "qa"]
             if self.value("mode") == "team-review":
                 rows += ["adversary"]
-        return rows
+        return [*rows, "ports"]
 
     # ---- asking
     def options(self, key: str) -> dict[str, str]:
@@ -95,7 +96,18 @@ class Wizard:
         }
         return {n: t(f"option_{key}_{n}") for n in fixed[key]}
 
+    def ask_ports(self) -> None:
+        default = self.shown("ports") if self.state["ports"] else "0"
+        while True:
+            answer = self.ask("\n" + t("ask_ports", default=default)).strip() or default
+            pairs = [p.partition("=") for p in answer.replace(" ", ",").split(",") if p] if answer != "0" else []
+            if all(PORT_NAME.match(n) and p.isdigit() and 1 <= int(p) <= 65535 for n, _, p in pairs):
+                self.state["ports"] = {n: int(p) for n, _, p in pairs}
+                return
+
     def question(self, key: str) -> None:
+        if key == "ports":
+            return self.ask_ports()
         options = self.options(key)
         names = list(options)
         many = isinstance(self.value(key), list)
@@ -137,6 +149,8 @@ class Wizard:
 
     def shown(self, key: str) -> str:
         value = self.value(key)
+        if key == "ports":
+            return ", ".join(f"{n}={p}" for n, p in value.items()) or t("nothing")
         options = self.options(key)
         if isinstance(value, list):
             return ", ".join(f"{options[v]} {self.versions.get(v, '')}".strip() for v in value) or t("nothing")
@@ -153,6 +167,7 @@ class Wizard:
             for key in ("coordinator", "implementer", "qa", "adversary"):
                 if key in self.keys():
                     self.question(key)
+            self.question("ports")
         while True:
             rows = self.keys()
             self.say("\n" + t("summary"))
@@ -182,6 +197,8 @@ class Wizard:
             "tdd": self.value("tdd"),
             "architecture": {k: self.value(k) for k in ("structure", "domain", "principles")},
         }
+        if self.state["ports"]:
+            data["ports"] = self.state["ports"]
         if self.state["ai"]:
             team = {"mode": self.value("mode"), "coordinator": self.value("coordinator")}
             for role in ("implementer", "adversary"):

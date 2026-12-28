@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""tz-ports: takes what arrives at the published ports to what the project serves on localhost.
+
+Docker reaches a container by its network address, not by its localhost. A server that listens only on localhost, which is
+the usual default, would not answer. This listens where Docker arrives and passes each connection on, so the project does
+not have to change where it listens. It starts with the container.
+
+TZ_PORTS has one NAME:FROM:TO for each port, separated by commas.
+"""
+
+import asyncio
+import os
+import sys
+
+
+async def copy(source, target):
+    try:
+        while data := await source.read(65536):
+            target.write(data)
+            await target.drain()
+        target.write_eof()  # the other direction may still have something to say
+    except (OSError, RuntimeError):
+        target.close()
+
+
+async def connect(port):
+    for host in ("127.0.0.1", "::1"):
+        try:
+            return await asyncio.open_connection(host, port)
+        except OSError:
+            continue
+    return None
+
+
+async def serve(name, arrives, port):
+    async def attend(reader, writer):
+        inside = await connect(port)
+        if inside:
+            await asyncio.gather(copy(reader, inside[1]), copy(inside[0], writer))
+            inside[1].close()
+        writer.close()  # nothing listens yet: the connection ends, and the next one tries again
+
+    server = await asyncio.start_server(attend, os.environ.get("TZ_PORTS_HOST", "0.0.0.0"), arrives)
+    print(f"tz-ports: {name}, {arrives} -> localhost:{port}", file=sys.stderr, flush=True)
+    async with server:
+        await server.serve_forever()
+
+
+async def main():
+    ports = [item.split(":") for item in os.environ.get("TZ_PORTS", "").split(",") if item]
+    await asyncio.gather(*(serve(name, int(arrives), int(port)) for name, arrives, port in ports))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

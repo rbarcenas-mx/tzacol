@@ -4,7 +4,7 @@ import os
 import re
 from pathlib import Path
 
-from tzacol.render import ENV, Selection
+from tzacol.render import ENV, Selection, port_keys
 
 LINE = re.compile(r'^([A-Z][A-Z0-9_]*)="((?:[^"\\]|\\.)*)"$')
 
@@ -22,24 +22,28 @@ def quote(value: str) -> str:
     return '"' + re.sub(r'(["\\$])', r"\\\1", value.replace("\n", " ")) + '"'
 
 
-def values(root: Path, selection: Selection, env=os.environ) -> dict[str, str]:
-    """Ports already chosen stay as they are; new ones avoid what the launcher says is in use."""
+def values(root: Path, selection: Selection, ports: dict[str, int], lan=(), env=os.environ) -> dict[str, str]:
+    """Ports already chosen stay as they are; new ones avoid what the launcher says is in use.
+
+    `lan` names the ports of the project that other computers can open; the rest, and every database, stay on this one.
+    """
     current = read(root / ENV)
     used = {int(p) for p in env.get("TZACOL_USED_PORTS", "").split(",") if p.strip().isdigit()}
     result = {}
     for key in ("TZACOL_UID", "TZACOL_GID", "TZACOL_GIT_NAME", "TZACOL_GIT_EMAIL", "TZACOL_BRIDGE"):
         if value := env.get(key) or current.get(key):
             result[key] = value
-    for module, _ in selection.all("database"):
-        key = f"{module.name.upper()}_PORT"
-        port = current.get(key)
-        if not port:
-            free = module.get("port")
+    wanted = {f"{m.name.upper()}_PORT": m.get("port") for m, _ in selection.all("database")}
+    wanted |= {port_keys(name)[1]: port for name, port in ports.items()}
+    used |= {int(current[key]) for key in wanted if current.get(key, "").isdigit()}
+    for key, free in wanted.items():
+        if not current.get(key):
             while free in used:
                 free += 1
             used.add(free)
-            port = str(free)
-        result[key] = port
+        result[key] = current.get(key) or str(free)
+    for name in ports:
+        result[port_keys(name)[0]] = "0.0.0.0" if name in lan else "127.0.0.1"
     return result
 
 

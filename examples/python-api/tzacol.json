@@ -4,6 +4,7 @@
   "project": "product",
   "languages": { "python": "3.14" },
   "databases": { "postgresql": "18", "redis": "8" },
+  "ports": { "api": 8000 },
   "tools": ["gh", "gitleaks", "make"],
   "method": "idd",
   "tdd": "guided",

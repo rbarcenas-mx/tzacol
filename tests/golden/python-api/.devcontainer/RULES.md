@@ -22,6 +22,14 @@ Hexagonal structure. The domain does not import frameworks, storage or transport
 - KISS: choose the simplest solution that meets the need.
 - YAGNI: build only what is needed now.
 
+## Ports
+
+Serve each part of the project on its port. Listening on `localhost` is enough.
+
+- `api`: 8000
+
+The person may open them with another number: `tzacol up` says which one.
+
 ## Working with people and other agents
 
 - When something is unclear, ask. Do not invent a requirement.

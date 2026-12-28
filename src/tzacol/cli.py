@@ -12,7 +12,7 @@ from tzacol.catalog import Catalog, home, tzacol_version
 from tzacol.detect import detect
 from tzacol.i18n import t
 from tzacol.manifest import FILE, ManifestError, load, notes, resolve, schema, slug
-from tzacol.render import apply, plan, render, select
+from tzacol.render import ENV, apply, plan, port_keys, render, select
 from tzacol.wizard import Wizard
 
 EDITED = 3
@@ -89,9 +89,21 @@ def show_edited(todo) -> int:
     return EDITED
 
 
+def opened(wanted: str | None, ports: dict[str, int]) -> list[str]:
+    """The ports --lan opens to the network. With several, the person has to say which."""
+    if wanted is None:
+        return []
+    # PowerShell turns `web,api` into two words
+    names = [n for n in wanted.replace(" ", ",").split(",") if n] or (list(ports) if len(ports) == 1 else [])
+    if not names or any(n not in ports for n in names):
+        raise ManifestError([t("bad_lan", list=", ".join(ports)) if ports else t("no_ports")])
+    return names
+
+
 def cmd_generate(args, catalog: Catalog) -> int:
     folder = root()
     manifest = load(folder / FILE, catalog)
+    lan = opened(args.lan, manifest["ports"])
     todo = plan(folder, *render(manifest, catalog))
     if todo.edited and args.overwrite:
         owned, _ = render(manifest, catalog)
@@ -104,13 +116,25 @@ def cmd_generate(args, catalog: Catalog) -> int:
     if todo.previous and todo.previous != version:
         print(t("moving", old=todo.previous, new=version))
     apply(folder, todo)
-    changed = host.write(folder, host.values(folder, select(manifest, catalog)))
+    changed = host.write(folder, host.values(folder, select(manifest, catalog), manifest["ports"], lan))
     if todo.write or todo.delete:
         print(t("generated", count=len(todo.write) + len(todo.delete)))
     elif not changed:
         print(t("up_to_date"))
     show_kept(todo)
     show_notes(manifest, catalog)
+    return 0
+
+
+def cmd_ports(_, catalog: Catalog) -> int:
+    """Where to open what the project serves. The launcher runs it at the end of `up`."""
+    folder = root()
+    here, address = host.read(folder / ENV), os.environ.get("TZACOL_LAN_IP") or t("your_ip")
+    for name in load(folder / FILE, catalog)["ports"]:
+        reach, port = (here.get(key, "") for key in port_keys(name))
+        print(f"  {name}: http://localhost:{port}")
+        if reach == "0.0.0.0":
+            print("  " + t("on_lan", name=name, url=f"http://{address}:{port}"))
     return 0
 
 
@@ -140,7 +164,9 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("check").set_defaults(run=cmd_check)
     generate = commands.add_parser("generate")
     generate.add_argument("--overwrite", action="store_true")
+    generate.add_argument("--lan", metavar="NAMES")
     generate.set_defaults(run=cmd_generate)
+    commands.add_parser("ports").set_defaults(run=cmd_ports)
     commands.add_parser("schema").set_defaults(run=cmd_schema)
     commands.add_parser("version").set_defaults(run=cmd_version)
     commands.add_parser("bridge")
