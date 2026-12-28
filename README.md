@@ -109,7 +109,7 @@ The decisions and their reasons are in [docs/design.md](docs/design.md). Each to
 
 - [ ] **Base:** manifest, wizard, launchers for Windows, Mac and Linux, Python, Node, PostgreSQL and Redis, and a bridge folder so the agent in the container and the one on your computer can exchange work
 - [ ] **Agents:** the three team modes with Claude and Codex, independent QA and adversarial review
-- [ ] **Catalog:** Java, Go, .NET, PostGIS, MySQL, MariaDB and MongoDB
+- [ ] **Catalog:** Java, Go, .NET, MySQL, MariaDB and MongoDB
 - [ ] **Teamwork:** several repositories in one environment, disposable trials, backups, and CI that runs only what a change touches
 
 ## License

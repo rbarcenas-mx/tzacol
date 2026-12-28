@@ -16,7 +16,6 @@ RUN apt-get update \
       mariadb-client \
       mariadb-client-compat \
       openssh-client \
-      postgresql-client \
       procps \
       python3 \
       ripgrep \

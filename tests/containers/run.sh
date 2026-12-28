@@ -48,17 +48,16 @@ if grep -q '^  postgresql:' .devcontainer/docker-compose.yml; then
   [ "$(inside sh -c 'redis-cli -u "$REDIS_URL" ping')" = PONG ]
 fi
 if grep -q '^  mongodb:' .devcontainer/docker-compose.yml; then
-  step "PostGIS, MySQL, MariaDB and MongoDB answer, and the user of the project can write"
+  step "MySQL, MariaDB and MongoDB answer, and the user of the project can write"
   # shellcheck disable=SC2016  # the variables are the container's
   inside sh -euc '
-    psql "$POSTGIS_URL" -v ON_ERROR_STOP=1 -Atc "create table t (g geometry(Point, 4326)); insert into t values (st_point(-99, 19, 4326)); select st_astext(g) from t"
     for host in mysql mariadb; do
       mysql -h "$host" -uapp -papp app -Ne "create table t (a int); insert into t values (7); select concat(a, \" on \", version()) from t"
       mysqldump -h "$host" -uapp -papp --no-tablespaces app > /dev/null
     done
     mongosh --quiet "$MONGODB_URL" --eval "db.t.insertOne({ a: 7 }); print(db.t.countDocuments() + \" document on \" + db.version())"
   ' | tee "$work/answers"
-  for answer in "POINT(-99 19)" "7 on 9.7" "7 on 12.3" "1 document on 9.0"; do grep -qF "$answer" "$work/answers"; done
+  for answer in "7 on 9.7" "7 on 12.3" "1 document on 9.0"; do grep -qF "$answer" "$work/answers"; done
 fi
 if grep -q '"dotnet"' tzacol.json; then
   step "Java, Go and .NET compile and run"

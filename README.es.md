@@ -108,7 +108,7 @@ Las decisiones y sus razones están en [docs/design.md](docs/design.md). Cada te
 
 - [ ] **Base:** manifiesto, asistente, lanzadores para Windows, Mac y Linux, Python, Node, PostgreSQL y Redis, y una carpeta puente para que el agente del contenedor y el de tu computadora intercambien trabajo
 - [ ] **Agentes:** los tres modos de equipo con Claude y Codex, QA independiente y revisión adversarial
-- [ ] **Catálogo:** Java, Go, .NET, PostGIS, MySQL, MariaDB y MongoDB
+- [ ] **Catálogo:** Java, Go, .NET, MySQL, MariaDB y MongoDB
 - [ ] **Trabajo en equipo:** varios repositorios en un entorno, copias desechables para pruebas, respaldos y una CI que corre solo lo que toca cada cambio
 
 ## Licencia

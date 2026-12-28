@@ -85,7 +85,6 @@
               "mariadb",
               "mongodb",
               "mysql",
-              "postgis",
               "postgresql",
               "redis"
             ]
@@ -112,12 +111,6 @@
               "enum": [
                 "9.7",
                 "8.4"
-              ]
-            },
-            "postgis": {
-              "enum": [
-                "18",
-                "17"
               ]
             },
             "postgresql": {

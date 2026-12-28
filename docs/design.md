@@ -240,8 +240,6 @@ Details, and what runs outside it: [sandbox.md](sandbox.md).
 | macOS | `tzacol.sh` | Intel and Apple silicon. The launcher uses only what macOS includes |
 | Linux and WSL2 | `tzacol.sh` | In WSL2, inside the Linux home and not under `/mnt/c` |
 
-The official PostGIS image is published for amd64 only, so that piece builds its own image from the official PostgreSQL one, the same for every system.
-
 ## Testing
 
 1. **Unit:** manifest rules, detection, catalog loading.
@@ -272,7 +270,7 @@ It is done when:
 
 **Stage 2, agents.** In five deliveries: roles and adversary; independent QA with its two levels; the sandbox and the hooks of Claude; the CI checks for TDD and dependencies; and Codex as coordinator. Done: the first, QA `protected`, the sandbox and the hooks, and the checks.
 
-**Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB. Built.
+**Stage 3, catalog.** Java, Go and .NET. MySQL, MariaDB and MongoDB. Built.
 
 **Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, the command that fills `backup` (with clients of the same version as each server), a readable copy of the code for tools that cannot enter the container, and CI that runs only what a change touches.
 

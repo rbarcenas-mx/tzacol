@@ -9,7 +9,6 @@ Each one runs in its own container and is ready before yours starts. Its address
 | Name | Versions | Variable | Client in the container |
 |---|---|---|---|
 | `postgresql` | 18, 17 | `DATABASE_URL` | `psql` |
-| `postgis` | 18, 17, with PostGIS 3 | `POSTGIS_URL` | `psql` |
 | `mysql` | 9.7, 8.4 | `MYSQL_URL` | `mysql` |
 | `mariadb` | 12.3, 11.8 | `MARIADB_URL` | `mariadb` |
 | `mongodb` | 9.0, 8.0 | `MONGODB_URL` | `mongosh` |
@@ -37,7 +36,6 @@ tzacol.sh up
 
 ## What to know about each one
 
-- **PostgreSQL and PostGIS.** The `pg_dump` in the container is version 17 and refuses a server of version 18. Meanwhile, run it in the container of the database: `docker compose -f .devcontainer/docker-compose.yml exec -T postgresql pg_dump -U app app > dump.sql`, from your computer.
-- **PostGIS** is added to the official PostgreSQL image when you run `tzacol up`, because its own image has no version for ARM. The extension is already created in `app`.
+- **PostgreSQL.** The `pg_dump` in the container is version 17 and refuses a server of version 18. Meanwhile, run it in the container of the database: `docker compose -f .devcontainer/docker-compose.yml exec -T postgresql pg_dump -U app app > dump.sql`, from your computer.
 - **MySQL** uses the client that Debian ships, which is the one from MariaDB. It does not check the certificate of the server, because the one of the container is signed by itself. When you connect to a server outside, add `--ssl-verify-server-cert`.
 - **MongoDB** starts as a single server, so transactions and change streams, which need a replica set, do not work. On Intel and AMD it needs a processor with AVX.

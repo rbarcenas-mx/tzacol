@@ -3,7 +3,7 @@
   "name": "databases",
   "project": "product",
   "languages": { "python": "3.14" },
-  "databases": { "postgis": "18", "mysql": "9.7", "mariadb": "12.3", "mongodb": "9.0" },
+  "databases": { "mysql": "9.7", "mariadb": "12.3", "mongodb": "9.0" },
   "method": "none",
   "tdd": "off",
   "team": { "mode": "solo", "coordinator": "claude" }

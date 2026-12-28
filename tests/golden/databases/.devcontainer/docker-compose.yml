@@ -15,12 +15,11 @@ services:
       TZ_OUT_DIR: "/state/out"
       TZ_BACKUP_DIR: "/backup"
       TZ_PROJECT: "databases"
-      TZ_SERVICES: "mariadb:3306,mongodb:27017,mysql:3306,postgis:5432"
-      TZ_TOOLS: "git,python3,uv,mariadb,mariadb-dump,mongosh,mysql,mysqldump,psql,gh,gitleaks,make,claude"
+      TZ_SERVICES: "mariadb:3306,mongodb:27017,mysql:3306"
+      TZ_TOOLS: "git,python3,uv,mariadb,mariadb-dump,mongosh,mysql,mysqldump,gh,gitleaks,make,claude"
       MARIADB_URL: "mysql://app:app@mariadb:3306/app"
       MONGODB_URL: "mongodb://app:app@mongodb:27017/app?authSource=admin"
       MYSQL_URL: "mysql://app:app@mysql:3306/app"
-      POSTGIS_URL: "postgresql://app:app@postgis:5432/app"
       CLAUDE_CONFIG_DIR: "/home/dev/.claude"
       TZ_GIT_NAME: "${TZACOL_GIT_NAME:-}"
       TZ_GIT_EMAIL: "${TZACOL_GIT_EMAIL:-}"
@@ -50,8 +49,6 @@ services:
       mongodb:
         condition: service_healthy
       mysql:
-        condition: service_healthy
-      postgis:
         condition: service_healthy
 
   mariadb:
@@ -109,30 +106,6 @@ services:
       timeout: 5s
       retries: 40
 
-  postgis:
-    # The official PostGIS image has no version for ARM, so PostGIS is added to the official PostgreSQL one.
-    build:
-      dockerfile_inline: |
-        FROM postgres:18-trixie
-        RUN apt-get update \
-         && apt-get install -y --no-install-recommends postgresql-18-postgis-3 \
-         && rm -rf /var/lib/apt/lists/* \
-         && echo 'CREATE EXTENSION IF NOT EXISTS postgis;' > /docker-entrypoint-initdb.d/postgis.sql
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: app
-      POSTGRES_DB: app
-    ports:
-      - "127.0.0.1:${POSTGIS_PORT:-5432}:5432"
-    volumes:
-      - postgis-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app -d app"]
-      interval: 3s
-      timeout: 3s
-      retries: 40
-
 volumes:
   gh-config:
   claude-config:
@@ -140,4 +113,3 @@ volumes:
   mongodb-data:
   mongodb-config:
   mysql-data:
-  postgis-data:

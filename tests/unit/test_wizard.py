@@ -21,7 +21,7 @@ def test_enter_accepts_everything(catalog):
 
 
 def test_two_vendors_give_a_reviewer_from_the_other_one(catalog):
-    manifest, _ = answer(catalog, ["5", "5,6", "1,2", "1", "2", ""])
+    manifest, _ = answer(catalog, ["5", "4,5", "1,2", "1", "2", ""])
     assert manifest["languages"] == {"python": "3.14"}
     assert list(manifest["databases"]) == ["postgresql", "redis"]
     assert manifest["method"] == "idd"
@@ -60,7 +60,7 @@ def test_taking_an_agent_away_fixes_the_roles(catalog):
 def test_the_advanced_path_asks_everything(catalog):
     answers = [
         "5",
-        "5",
+        "4",
         "1,2",
         "3",
         "3",
