@@ -179,6 +179,7 @@ need_copies() {
   need_environment
   COPIES="$(bridge_folder)/backup/databases"
   mkdir -p "$COPIES"
+  export COMPOSE_PROGRESS=quiet  # it would tell every file it moves
 }
 
 save_copy() {  # NAME

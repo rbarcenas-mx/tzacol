@@ -217,6 +217,12 @@ function Save-Copy([string]$Copies, [string]$Name) {
   Invoke-Generator @('copies', 'note', $Name) -Copies $Copies
 }
 
+# Docker would tell every file it moves.
+function Invoke-WithoutProgress([scriptblock]$Block) {
+  $before = $env:COMPOSE_PROGRESS
+  try { $env:COMPOSE_PROGRESS = 'quiet'; & $Block } finally { $env:COMPOSE_PROGRESS = $before }
+}
+
 function Invoke-Backup([string[]]$Arguments) {
   $copies = Get-CopiesFolder
   if (-not $Arguments) { Save-Copy $copies (Get-Date -Format 'yyyy-MM-dd-HHmmss'); Write-Host "In: $copies" }
@@ -259,8 +265,8 @@ switch ($command) {
   { $_ -in 'up', 'upgrade' } { Assert-Docker; Assert-Image; Start-Environment $rest }
   'shell' { Assert-Docker; Assert-Environment; docker compose -f $ComposeFile exec app bash @rest }
   'down' { Assert-Docker; Assert-Environment; Invoke-Compose (@('down') + $rest) }
-  'backup' { Assert-Docker; Assert-Image; Invoke-Backup $rest }
-  'restore' { Assert-Docker; Assert-Image; Invoke-Restore $rest }
+  'backup' { Assert-Docker; Assert-Image; Invoke-WithoutProgress { Invoke-Backup $rest } }
+  'restore' { Assert-Docker; Assert-Image; Invoke-WithoutProgress { Invoke-Restore $rest } }
   'bridge' { Assert-Docker; Assert-Image; Invoke-Bridge $rest }
   default { [Console]::Error.WriteLine("tzacol: unknown command: $command"); Show-Usage; exit 2 }
 }

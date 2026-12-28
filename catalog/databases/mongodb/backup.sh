@@ -3,22 +3,24 @@
 set -euo pipefail
 login=(--username app --password app --authenticationDatabase admin)
 
+# These tools tell every step. It only matters when something fails.
+run() {
+  local said
+  said="$("$@" 2>&1)" || { echo "$said" >&2; exit 1; }
+}
+
 case "$1" in
   save)
-    mkdir -p "$2"
-    # admin holds the users. config and local belong to the server.
-    mongosh --quiet "${login[@]}" admin --eval \
-      'db.adminCommand({ listDatabases: 1, nameOnly: true }).databases.forEach(d => print(d.name))' |
-      while IFS= read -r name; do
-        case "$name" in config | local) continue ;; esac
-        mongodump --quiet "${login[@]}" --gzip --db "$name" --out "$2" < /dev/null
-      done
+    # All at once: one by one, mongorestore does not find the version of the server and refuses the users.
+    run mongodump "${login[@]}" --gzip --out "$2"
     ;;
   restore)
     for folder in "$2"/*/; do
       name="$(basename "$folder")"
-      [ "$name" = admin ] || mongosh --quiet "${login[@]}" "$name" --eval 'db.dropDatabase()' > /dev/null
+      case "$name" in admin | config) continue ;; esac
+      run mongosh --quiet "${login[@]}" "$name" --eval 'db.dropDatabase()'
     done
-    mongorestore --quiet "${login[@]}" --gzip --drop "$2"
+    # config belongs to the server, not to the project.
+    run mongorestore "${login[@]}" --gzip --drop --nsExclude 'config.*' "$2"
     ;;
 esac
