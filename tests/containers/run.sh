@@ -47,6 +47,31 @@ if grep -q '^  postgresql:' .devcontainer/docker-compose.yml; then
   # shellcheck disable=SC2016
   [ "$(inside sh -c 'redis-cli -u "$REDIS_URL" ping')" = PONG ]
 fi
+if grep -q '"dotnet"' tzacol.json; then
+  step "Java, Go and .NET compile and run"
+  inside bash -euc '
+    cd "$(mktemp -d)"
+    mkdir java go net
+    echo "void main() { IO.println(\"hello from Java\"); }" > java/Hello.java
+    java java/Hello.java
+    printf "module example.com/hello\n\ngo 1.27\n" > go/go.mod
+    printf "package main\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"hello from Go\") }\n" > go/main.go
+    (cd go && go vet . && go run -race .)
+    (cd net && dotnet new console > /dev/null && dotnet run)
+  ' | tee "$work/hello"
+  [ "$(grep -c "^hello from\|^Hello, World" "$work/hello")" = 3 ]
+  step "Maven brings what a project needs"
+  mkdir -p src/main/java && echo "class App {}" > src/main/java/App.java
+  cat > pom.xml <<'POM'
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.example</groupId><artifactId>app</artifactId><version>1</version>
+  <properties><maven.compiler.release>25</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
+</project>
+POM
+  inside mvn -B -q package
+  [ -f target/app-1.jar ]
+fi
 if grep -q 'TZ_PORTS:' .devcontainer/docker-compose.yml; then
   step "what listens on localhost inside is seen from this computer, and from the network only with --lan"
   port="$(sed -n 's/^APP_API_PORT="\(.*\)"$/\1/p' .devcontainer/.env)"

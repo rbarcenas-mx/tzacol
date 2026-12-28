@@ -31,7 +31,8 @@
         "asyncio",
         "dbm",
         "ftplib",
-        "http",
+        "http.client",
+        "http.server",
         "imaplib",
         "poplib",
         "shelve",
@@ -41,9 +42,10 @@
         "sqlite3",
         "ssl",
         "subprocess",
-        "urllib",
+        "urllib.request",
         "xmlrpc"
-      ]
+      ],
+      "builtin": []
     }
   ]
 }

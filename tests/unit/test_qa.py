@@ -204,3 +204,31 @@ def test_node_runs_and_reports_by_scenario(repo, tmp_path):
     assert re.search(r"PASS +S01", repo.said) and re.search(r"FAIL +S02", repo.said) and "HIDDEN" not in repo.said
     plain = subprocess.run(["node", "--test"], cwd=repo.path, capture_output=True, text=True, check=False)
     assert "HIDDEN" not in plain.stdout
+
+
+def test_a_project_in_any_language_has_a_runner(repo, tmp_path, monkeypatch):
+    generic = json.loads((ROOT / "template/acceptance.json").read_text())
+    generic["run"][0] = str(ROOT / "template/bin/tz-unittest")
+    settings = tmp_path / "agents/agents.json"
+    data = json.loads(settings.read_text())
+    data["roles"]["qa"]["language"] = generic
+    settings.write_text(json.dumps(data))
+    repo.qa("scenarios", "I-01", answer=SCENARIOS)
+    repo.person("approve", "I-01", types="I-01\n")
+    code = """import unittest
+
+class Sums(unittest.TestCase):
+    def test_s01_adds(self):
+        pass
+
+    def test_s02_refuses(self):
+        self.fail("HIDDEN DETAIL")
+"""
+    repo.qa("tests", "I-01", answer=f"<<<<< FILE acceptance_sum.py MARK\n{code}>>>>> END MARK\nDONE MARK")
+    repo.qa("run", code=1)
+    assert re.search(r"PASS +S01", repo.said) and re.search(r"FAIL +S02", repo.said) and "HIDDEN" not in repo.said
+    assert "HIDDEN DETAIL" in repo.person("show", "I-01")[1]
+    assert not list((repo.path / "acceptance").rglob("__pycache__"))
+    repo.write("acceptance/i-01/acceptance_sum.py", "import nothing_like_this\n")
+    repo.qa("run", code=2)
+    assert "could not run" in repo.said

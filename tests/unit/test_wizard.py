@@ -21,7 +21,7 @@ def test_enter_accepts_everything(catalog):
 
 
 def test_two_vendors_give_a_reviewer_from_the_other_one(catalog):
-    manifest, _ = answer(catalog, ["2", "1,2", "1,2", "1", "2", ""])
+    manifest, _ = answer(catalog, ["5", "1,2", "1,2", "1", "2", ""])
     assert manifest["languages"] == {"python": "3.14"}
     assert list(manifest["databases"]) == ["postgresql", "redis"]
     assert manifest["method"] == "idd"
@@ -43,7 +43,7 @@ def test_no_ai_means_no_team(catalog):
 
 
 def test_a_wrong_answer_is_asked_again(catalog):
-    _, said = answer(catalog, ["9", "two", "2", "", "", "1,2", "1", "", ""])
+    _, said = answer(catalog, ["9", "two", "5", "", "", "1,2", "1", "", ""])
     assert said.count("Type numbers from 1 to") == 3
 
 
@@ -59,7 +59,7 @@ def test_taking_an_agent_away_fixes_the_roles(catalog):
 
 def test_the_advanced_path_asks_everything(catalog):
     answers = [
-        "2",
+        "5",
         "1",
         "1,2",
         "3",
@@ -105,11 +105,22 @@ def test_the_advanced_path_asks_everything(catalog):
         ({"requirements.txt": "redis==5", ".python-version": "3.13\n"}, {"python": "3.13"}, ["redis"]),
         ({"package.json": "{}", ".nvmrc": "v26.1.0"}, {"node": "26"}, []),
         ({"package.json": "{}", ".nvmrc": "v18"}, {"node": "24"}, []),
+        (
+            {"pom.xml": "<java.version>21</java.version><artifactId>postgresql</artifactId>"},
+            {"java": "21"},
+            ["postgresql"],
+        ),
+        ({"build.gradle.kts": "languageVersion = JavaLanguageVersion.of(17)"}, {"java": "17"}, []),
+        ({"go.mod": "module example.com/shop\n\ngo 1.26.3\n"}, {"go": "1.26"}, []),
+        ({"go.mod": "module example.com/shop\n\ngo 1.22\n"}, {"go": "1.27"}, []),
+        ({"Shop.sln": "", "src/Shop/Shop.csproj": "<TargetFramework>net11.0</TargetFramework>"}, {"dotnet": "11"}, []),
+        ({"global.json": '{"sdk": {"version": "10.0.405"}}'}, {"dotnet": "10"}, []),
         ({}, {}, []),
     ],
 )
 def test_detection(tmp_path, catalog, files, languages, databases):
     for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text)
     found = detect(tmp_path, catalog)
     assert found["languages"] == languages and list(found["databases"]) == databases
@@ -117,5 +128,5 @@ def test_detection(tmp_path, catalog, files, languages, databases):
 
 
 def test_what_is_not_in_the_catalog_is_named(tmp_path, catalog):
-    (tmp_path / "go.mod").write_text("module x")
-    assert detect(tmp_path, catalog)["unsupported"] == ["Go"]
+    (tmp_path / "Cargo.toml").write_text("[package]")
+    assert detect(tmp_path, catalog)["unsupported"] == ["Rust"]

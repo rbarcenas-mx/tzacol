@@ -1,0 +1,21 @@
+{
+  "name": "compiled",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "remoteUser": "dev",
+  "shutdownAction": "none",
+  "postCreateCommand": "tz-setup",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csharp",
+        "golang.go",
+        "redhat.java",
+        "vscjava.vscode-java-test",
+        "vscjava.vscode-java-debug",
+        "anthropic.claude-code"
+      ]
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "name": "dotnet",
+  "kind": "language",
+  "title": ".NET / C#",
+  "versions": [
+    "11",
+    "10"
+  ],
+  "default": "10",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "apt": [
+    "libicu76",
+    "libssl3t64",
+    "tzdata",
+    "zlib1g"
+  ],
+  "tools": [
+    "dotnet"
+  ],
+  "domains": [
+    "mcr.microsoft.com",
+    "*.data.mcr.microsoft.com"
+  ],
+  "extensions": [
+    "ms-dotnettools.csharp"
+  ],
+  "detect": [
+    "*.sln",
+    "*.slnx",
+    "*.csproj",
+    "*/*.csproj",
+    "src/*/*.csproj",
+    "global.json"
+  ],
+  "manifests": [
+    "*.csproj",
+    "*/*.csproj",
+    "src/*/*.csproj",
+    "Directory.Packages.props"
+  ],
+  "version_from": [
+    [
+      "global.json",
+      "\"version\"\\s*:\\s*\"(\\d+)"
+    ],
+    [
+      "*.csproj",
+      "<TargetFramework>net(\\d+)\\."
+    ],
+    [
+      "*/*.csproj",
+      "<TargetFramework>net(\\d+)\\."
+    ],
+    [
+      "src/*/*.csproj",
+      "<TargetFramework>net(\\d+)\\."
+    ],
+    [
+      "Directory.Build.props",
+      "<TargetFramework>net(\\d+)\\."
+    ]
+  ],
+  "sandbox": {
+    "domains": [
+      "api.nuget.org"
+    ],
+    "writable": [
+      "~/.nuget",
+      "~/.dotnet",
+      "~/.local/share/NuGet"
+    ]
+  },
+  "check": {
+    "imports": "csharp",
+    "code": [
+      "*.cs",
+      "*.razor",
+      "*.cshtml"
+    ],
+    "not_code": [
+      "*.Designer.cs",
+      "*.g.cs",
+      "AssemblyInfo.cs"
+    ],
+    "tests": [
+      "*Test.cs",
+      "*Tests.cs"
+    ],
+    "builtin": [
+      "System"
+    ],
+    "outside": [
+      "System.Data",
+      "System.IO",
+      "System.Net"
+    ]
+  }
+}

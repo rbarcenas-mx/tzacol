@@ -1,0 +1,71 @@
+{
+  "name": "go",
+  "kind": "language",
+  "title": "Go",
+  "versions": [
+    "1.27",
+    "1.26"
+  ],
+  "default": "1.27",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "apt": [
+    "gcc",
+    "libc6-dev"
+  ],
+  "tools": [
+    "go"
+  ],
+  "domains": [
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com"
+  ],
+  "extensions": [
+    "golang.go"
+  ],
+  "detect": [
+    "go.mod"
+  ],
+  "manifests": [
+    "go.mod"
+  ],
+  "version_from": [
+    [
+      "go.mod",
+      "(?m)^go\\s+(1\\.\\d+)"
+    ]
+  ],
+  "sandbox": {
+    "domains": [
+      "proxy.golang.org",
+      "sum.golang.org"
+    ],
+    "writable": [
+      "~/go"
+    ]
+  },
+  "check": {
+    "imports": "go",
+    "code": [
+      "*.go"
+    ],
+    "not_code": [
+      "*.pb.go",
+      "*_gen.go"
+    ],
+    "tests": [
+      "*_test.go"
+    ],
+    "builtin": [],
+    "outside": [
+      "database/sql",
+      "net",
+      "os",
+      "plugin",
+      "syscall"
+    ]
+  }
+}

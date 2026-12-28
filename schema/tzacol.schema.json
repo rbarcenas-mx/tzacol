@@ -27,6 +27,9 @@
           "type": "array",
           "items": {
             "enum": [
+              "dotnet",
+              "go",
+              "java",
               "node",
               "python"
             ]
@@ -37,6 +40,25 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "dotnet": {
+              "enum": [
+                "11",
+                "10"
+              ]
+            },
+            "go": {
+              "enum": [
+                "1.27",
+                "1.26"
+              ]
+            },
+            "java": {
+              "enum": [
+                "25",
+                "21",
+                "17"
+              ]
+            },
             "node": {
               "enum": [
                 "26",

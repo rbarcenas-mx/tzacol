@@ -1,0 +1,5 @@
+{
+  "files": "^acceptance_[a-z0-9_]+\\.py$",
+  "guide": "unittest, from Python's standard library, in files called acceptance_NAME.py. Each test is a method of a unittest.TestCase called test_s01_what_it_shows, with the number of its scenario. The project is written in another language, so use it only from outside: urllib.request for HTTP, subprocess for commands. Use only the standard library of Python.",
+  "run": ["tz-unittest", "{folder}", "{report}"]
+}

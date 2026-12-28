@@ -1,0 +1,99 @@
+{
+  "tests": "strict",
+  "layers": [
+    [
+      "entities",
+      "domain"
+    ],
+    [
+      "use_cases",
+      "use-cases",
+      "application"
+    ],
+    [
+      "adapters",
+      "interface_adapters",
+      "interface-adapters",
+      "controllers"
+    ],
+    [
+      "infrastructure",
+      "frameworks"
+    ]
+  ],
+  "allowed": [],
+  "languages": [
+    {
+      "imports": "java",
+      "code": [
+        "*.java",
+        "*.kt"
+      ],
+      "not_code": [],
+      "tests": [
+        "*Test.java",
+        "*Tests.java",
+        "*IT.java",
+        "*Test.kt",
+        "*Tests.kt"
+      ],
+      "builtin": [
+        "java",
+        "kotlin"
+      ],
+      "outside": [
+        "java.net",
+        "java.nio.channels",
+        "java.nio.file",
+        "java.rmi",
+        "java.sql"
+      ]
+    },
+    {
+      "imports": "go",
+      "code": [
+        "*.go"
+      ],
+      "not_code": [
+        "*.pb.go",
+        "*_gen.go"
+      ],
+      "tests": [
+        "*_test.go"
+      ],
+      "builtin": [],
+      "outside": [
+        "database/sql",
+        "net",
+        "os",
+        "plugin",
+        "syscall"
+      ]
+    },
+    {
+      "imports": "csharp",
+      "code": [
+        "*.cs",
+        "*.razor",
+        "*.cshtml"
+      ],
+      "not_code": [
+        "*.Designer.cs",
+        "*.g.cs",
+        "AssemblyInfo.cs"
+      ],
+      "tests": [
+        "*Test.cs",
+        "*Tests.cs"
+      ],
+      "builtin": [
+        "System"
+      ],
+      "outside": [
+        "System.Data",
+        "System.IO",
+        "System.Net"
+      ]
+    }
+  ]
+}

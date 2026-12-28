@@ -14,7 +14,6 @@
   "pending_model": "Tzacol todavía no puede fijar el modelo ni el esfuerzo de {engine} como coordinador. Elígelos dentro de {engine}.",
   "bad_model": "{key} debe ser el nombre de un modelo, por ejemplo opus.",
   "pending_isolated": "El QA `isolated` llega en una versión posterior. Por ahora funciona como `protected`: las pruebas están en este repositorio, vedadas a los demás agentes.",
-  "qa_without_language": "El QA necesita un lenguaje del proyecto para escribir pruebas, por ejemplo python o node. Sin él solo escribe los escenarios.",
   "same_vendor": "El adversario es del mismo proveedor que el implementador. Su revisión será más débil que la de otro proveedor.",
   "already": "{file} ya existe. Edítalo, o bórralo para empezar de nuevo.",
   "detected": "Encontrado en este repositorio: {what}",

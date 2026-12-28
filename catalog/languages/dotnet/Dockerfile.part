@@ -1,0 +1,4 @@
+# The SDK comes from Microsoft's official image.
+COPY --from=mcr.microsoft.com/dotnet/sdk:{version}.0 /usr/share/dotnet /usr/share/dotnet
+ENV DOTNET_ROOT=/usr/share/dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_GENERATE_ASPNET_CERTIFICATE=false
+RUN ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet && dotnet --version

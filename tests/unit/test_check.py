@@ -240,3 +240,80 @@ def test_running_it_leaves_nothing_behind(project_with):
     repo = project_with()
     repo.check()
     assert repo.check().strip().endswith(": 0")
+
+
+# ---- the other languages
+
+
+@pytest.fixture
+def compiled(project_with):
+    """A project with the three of them, each with its own way of naming what is its own."""
+    repo = project_with(languages=["java", "go", "dotnet"], architecture=HEXAGONAL, tdd="off")
+    repo.write("java/src/main/java/com/acme/shop/infrastructure/Db.java", "package com.acme.shop.infrastructure;\n")
+    repo.write("go/go.mod", "module github.com/acme/shop\n\ngo 1.27\n")
+    repo.write("go/internal/adapters/db.go", "package adapters\n")
+    repo.write("net/Shop.Infrastructure/Db.cs", "namespace Shop.Infrastructure;\n")
+    repo.commit()
+    repo.git("branch", "-f", "main")
+    return repo
+
+
+JAVA, GO, NET = "java/src/main/java/com/acme/shop/domain/A.java", "go/internal/domain/a.go", "net/Shop.Domain/A.cs"
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "said"),
+    [
+        (
+            JAVA,
+            "package com.acme.shop.domain;\nimport com.acme.shop.infrastructure.Db;\n",
+            ":2  domain imports adapters",
+        ),
+        (JAVA, "import static com.acme.shop.infrastructure.Db.open;\n", "domain imports adapters"),
+        (JAVA, "import org.springframework.stereotype.Service;\n", "package org.springframework.stereotype"),
+        (JAVA, "import jakarta.persistence.Entity;\n", "package jakarta.persistence"),
+        (JAVA, "import java.sql.Connection;\n", "talks to the outside with java.sql"),
+        (GO, 'package domain\n\nimport "github.com/acme/shop/internal/adapters"\n', ":3  domain imports adapters"),
+        (
+            GO,
+            'import (\n\t"fmt"\n\tpq "github.com/lib/pq/x"\n)\n',
+            ":3  domain depends on the package github.com/lib/pq",
+        ),
+        (GO, 'import (\n\t// a note\n\t"net/http"\n)\n', "talks to the outside with net"),
+        (NET, "using Shop.Infrastructure;\nnamespace Shop.Domain;\n", "domain imports adapters"),
+        (NET, "global using Db = Shop.Infrastructure.Db;\n", "domain imports adapters"),
+        (NET, "using Microsoft.EntityFrameworkCore;\n", "package Microsoft.EntityFrameworkCore"),
+        (NET, "using System.Data.Common;\n", "talks to the outside with System.Data"),
+    ],
+)
+def test_the_layers_of_compiled_languages(compiled, name, text, said):
+    compiled.write(name, text)
+    assert said in compiled.check(code=1)
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        (JAVA, "import java.util.List;\n// import org.x.Y;\nimport com.acme.shop.domain.Order;\n"),
+        (JAVA.replace("domain", "infrastructure"), "import org.springframework.X;\nimport com.acme.shop.domain.A;\n"),
+        (JAVA.replace("src/main", "src/test"), "import org.junit.jupiter.api.Test;\n"),
+        (GO, 'import (\n\t"errors"\n\t"strings"\n\n\t"github.com/acme/shop/internal/domain/money"\n)\n'),
+        (GO.replace("a.go", "a_test.go"), 'import "github.com/stretchr/testify"\n'),
+        (NET, "using System.Collections.Generic;\nclass A { void F() { using var x = Open(); } }\n"),
+        ("net/Shop.Domain.Tests/ATests.cs", "using Xunit;\n"),
+    ],
+)
+def test_what_compiled_languages_may_do(compiled, name, text):
+    compiled.write(name, text)
+    compiled.check()
+
+
+@pytest.mark.parametrize(
+    "name", ["java/src/test/java/com/acme/ATest.java", "go/internal/domain/a_test.go", "net/Shop.Tests/X.cs"]
+)
+def test_where_compiled_languages_keep_their_tests(project_with, name):
+    repo = project_with(languages=["java", "go", "dotnet"])
+    repo.write("go/internal/domain/a.go", "package domain\n")
+    repo.check(code=1)
+    repo.write(name, "x\n")
+    repo.check()

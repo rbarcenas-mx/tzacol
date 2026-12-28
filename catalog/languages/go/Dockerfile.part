@@ -1,0 +1,4 @@
+# Go comes from its official image. GOTOOLCHAIN=local: it never downloads another version by itself.
+COPY --from=golang:{version}-trixie /usr/local/go /usr/local/go
+ENV PATH=/home/dev/go/bin:/usr/local/go/bin:$PATH GOTOOLCHAIN=local
+RUN go version

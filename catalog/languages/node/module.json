@@ -112,5 +112,18 @@
       "vm",
       "zlib"
     ]
-  }
+  },
+  "manifests": [
+    "package.json"
+  ],
+  "version_from": [
+    [
+      ".nvmrc",
+      "(\\d+)"
+    ],
+    [
+      ".node-version",
+      "(\\d+)"
+    ]
+  ]
 }

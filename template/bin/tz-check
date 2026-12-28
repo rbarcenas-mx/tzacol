@@ -30,12 +30,26 @@ from tz_reader import Problem, find_base, git, snapshot
 
 SETTINGS = ".devcontainer/check.json"
 TEST_FOLDERS = {"test", "tests", "__tests__", "e2e", "acceptance"}
-NOT_OURS = {"node_modules", ".venv", "venv", "dist", "build", "vendor", ".devcontainer"}
+NOT_OURS = {"node_modules", ".venv", "venv", "dist", "build", "vendor", "target", "obj", ".devcontainer"}
 JS_IMPORT = re.compile(
     r"""(?:^|[;\n}])\s*(?:import|export)\s+(?:[\w*{}\s,$]+?\s+from\s*)?["']([^"'\n]+)["']"""
     r"""|\b(?:require|import)\s*\(\s*["'`]([^"'`\n]+)["'`]"""
 )
-JS_COMMENT = re.compile(r"/\*.*?\*/|(?<![:\"'`])//[^\n]*", re.S)
+JAVA_IMPORT = re.compile(r"^[ \t]*import\s+(?:static\s+)?([\w.]+)", re.M)
+GO_IMPORT = re.compile(r"^[ \t]*import\s*(?:\(([^)]*)\)|(?:[\w.]+\s+)?(\"[^\"\n]+\"))", re.M)
+CSHARP_IMPORT = re.compile(r"^[ \t]*(?:@|global\s+)?using\s+(?:static\s+)?(?:\w+\s*=\s*)?([\w.]+)[ \t]*(?:;|$)", re.M)
+DOMAINS = {"com", "org", "net", "io", "dev", "edu", "gov", "app"}  # com.example.shop belongs to com.example
+COMMENT = re.compile(r"/\*.*?\*/|(?<![:\"'`])//[^\n]*", re.S)
+
+
+def words(parts):
+    """Shop.Domain/Orders -> shop, domain, orders"""
+    return [word.lower() for part in parts for word in part.split(".")]
+
+
+def within(name, items, separator="."):
+    """The item of a list that a package is, or is inside of."""
+    return next((item for item in items if name == item or name.startswith(item + separator)), None)
 
 
 class Check:
@@ -49,6 +63,17 @@ class Check:
         for path in ours:
             if len(path.parts) > 1 and f"{path.parts[0]}/__init__.py" not in self.files and self.layer(path.parts[:1]) is None:
                 self.own.add(path.parts[1] if len(path.parts) > 2 else path.stem)
+        self.packages = set()
+        for kind, words in (("java", "package"), ("csharp", "namespace")):
+            patterns = [p for how in settings["languages"] if how["imports"] == kind for p in how["code"]]
+            if patterns:
+                lines = git("grep", "-hE", rf"^\s*{words}\s+[A-Za-z_]", tree, "--", *patterns, check=False).splitlines()
+                for parts in ([p for p in re.split(r"[.\s;{]+", line.strip()) if p][1:] for line in lines):
+                    country = len(parts[0]) == 2 or parts[0] in DOMAINS
+                    self.packages.add(".".join(parts[:2]) if kind == "java" and country else parts[0])
+        for name in (f for f in self.files if PurePosixPath(f).name == "go.mod"):
+            if found := re.search(r"^module\s+(\S+)", git("show", f"{tree}:{name}"), re.M):
+                self.packages.add(found[1])
 
     def language(self, name):
         """How to read a file, when it is code of the project; tests are code too."""
@@ -65,7 +90,7 @@ class Check:
         language = self.language(name)
         if not language:
             return False
-        return bool(TEST_FOLDERS & set(path.parts[:-1])) or any(fnmatch.fnmatch(path.name, p) for p in language["tests"])
+        return bool(TEST_FOLDERS & set(words(path.parts[:-1]))) or any(fnmatch.fnmatch(path.name, p) for p in language["tests"])
 
     def changed(self):
         """Files added or changed, without the ones that only moved or changed their blanks."""
@@ -99,37 +124,60 @@ class Check:
 
     # ---- architecture
     def layer(self, parts):
-        for part in parts:
+        for word in words(parts):
             for number, names in enumerate(self.settings["layers"]):
-                if part in names:
+                if word in [name.lower() for name in names]:
                     return number
         return None
 
-    def python_imports(self, name, text):
-        """(line, the parts of what it imports, whether it can only be of the project)."""
+    # Each of these gives, for every import: (line, its parts, whether it is of the project, whether it is of the language)
+    def python_imports(self, name, text, _):
         folder = PurePosixPath(name).parent.parts
         for node in ast.walk(ast.parse(text)):
             if isinstance(node, ast.Import):
-                for item in node.names:
-                    yield node.lineno, item.name.split("."), False
+                found = [(item.name.split("."), False) for item in node.names]
             elif isinstance(node, ast.ImportFrom):
                 module = node.module.split(".") if node.module else []
                 if node.level:
                     module = [*folder[: len(folder) - node.level + 1], *module]
-                for item in node.names:  # `from app import infrastructure` also imports a layer
-                    yield node.lineno, [*module, item.name], bool(node.level)
+                # `from app import infrastructure` also imports a layer
+                found = [([*module, item.name], bool(node.level)) for item in node.names]
+            else:
+                continue
+            for parts, own in found:
+                standard = parts[0] in sys.stdlib_module_names or parts[0] == "__future__"
+                yield node.lineno, parts, own or parts[0] in self.own, standard
 
-    def javascript_imports(self, name, text):
-        text = JS_COMMENT.sub(lambda found: re.sub(r"[^\n]", " ", found[0]), text)
+    def javascript_imports(self, name, text, language):
         for found in JS_IMPORT.finditer(text):
             target = found[1] or found[2]
             line = text.count("\n", 0, found.start(1) if found[1] else found.start(2)) + 1
             if target.startswith("."):
                 path = os.path.normpath(f"{PurePosixPath(name).parent}/{target}")
-                yield line, path.split("/"), True
+                yield line, path.split("/"), True, False
             else:
-                own = target.startswith(("/", "@/", "~", "#", "$"))
-                yield line, [p for p in target.removeprefix("node:").split("/") if p], own
+                parts = [p for p in target.removeprefix("node:").split("/") if p]
+                own = target.startswith(("/", "@/", "~", "#", "$")) or parts[0] in self.own
+                yield line, parts, own, parts[0] in language["builtin"]
+
+    def java_imports(self, _, text, language):
+        for found in JAVA_IMPORT.finditer(text):
+            own = within(found[1], self.packages) is not None
+            yield text.count("\n", 0, found.start(1)) + 1, found[1].split("."), own, bool(within(found[1], language["builtin"]))
+
+    def csharp_imports(self, _, text, language):
+        for found in CSHARP_IMPORT.finditer(text):
+            parts = found[1].split(".")
+            standard = bool(within(found[1], language["builtin"]))
+            yield text.count("\n", 0, found.start(1)) + 1, parts, parts[0] in self.packages, standard
+
+    def go_imports(self, _, text, __):
+        for block in GO_IMPORT.finditer(text):
+            start = block.start(1) if block[1] is not None else block.start(2)
+            for found in re.finditer(r'"([^"\n]+)"', block[1] if block[1] is not None else block[2]):
+                own = within(found[1], self.packages, "/")
+                parts = (found[1].removeprefix(own) if own else found[1]).strip("/").split("/")
+                yield text.count("\n", 0, start + found.start()) + 1, parts, bool(own), "." not in parts[0]
 
     def dependencies(self, names):
         """(what to fix, the files that could not be read)."""
@@ -140,30 +188,32 @@ class Check:
             here = self.layer(PurePosixPath(name).parts[:-1])
             if not language or here is None or self.is_test(name):
                 continue
+            kind = language["imports"]
             text = git("show", f"{self.tree}:{name}", check=False)
-            read = self.python_imports if language["imports"] == "python" else self.javascript_imports
+            if kind != "python":
+                text = COMMENT.sub(lambda found: re.sub(r"[^\n]", " ", found[0]), text)
             try:
-                imports = list(read(name, text))
+                imports = list(getattr(self, f"{kind}_imports")(name, text, language))
             except SyntaxError as error:
                 unread.append(f"{name}: this Python cannot read line {error.lineno}")
                 continue
             seen = set()
-            for line, parts, own in imports:
-                own = own or parts[0] in self.own
+            separator = "/" if kind in ("javascript", "go") else "."
+            for line, parts, own, standard in imports:
                 there = self.layer(parts) if own else None
-                package = "/".join(parts[:2]) if parts[0].startswith("@") and not own else parts[0]
+                target = separator.join(parts)
                 if there is not None and there > here:
-                    text = f"{name}:{line}  {layers[here][0]} imports {layers[there][0]}: {'.'.join(parts)}"
-                elif own or here > 0 or package in self.settings["allowed"]:
+                    text = f"{name}:{line}  {layers[here][0]} imports {layers[there][0]}: {target}"
+                elif own or here > 0 or within(target, self.settings["allowed"], separator):
                     continue
-                elif package in language["outside"]:
-                    text = f"{name}:{line}  {layers[0][0]} talks to the outside with {package}"
-                elif language["imports"] == "python" and package in sys.stdlib_module_names | {"__future__"}:
-                    continue
-                elif language["imports"] == "javascript" and package in language["builtin"]:
+                elif outside := within(target, language["outside"], separator):
+                    text = f"{name}:{line}  {layers[0][0]} talks to the outside with {outside}"
+                elif standard:
                     continue
                 else:
-                    text = f"{name}:{line}  {layers[0][0]} depends on the package {package}"
+                    # as much as it takes to know which one it is: github.com/lib/pq, org.springframework.web, @scope/name
+                    length = {"go": 3, "java": 3, "csharp": 2}.get(kind, 2 if parts[0].startswith("@") else 1)
+                    text = f"{name}:{line}  {layers[0][0]} depends on the package {separator.join(parts[:length])}"
                 if (line, text) not in seen:
                     seen.add((line, text))
                     wrong.append(text)

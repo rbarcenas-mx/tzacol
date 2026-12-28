@@ -1,0 +1,84 @@
+{
+  "name": "java",
+  "kind": "language",
+  "title": "Java",
+  "versions": [
+    "25",
+    "21",
+    "17"
+  ],
+  "default": "25",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "tools": [
+    "java",
+    "javac",
+    "mvn"
+  ],
+  "domains": [
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com"
+  ],
+  "extensions": [
+    "redhat.java",
+    "vscjava.vscode-java-test",
+    "vscjava.vscode-java-debug"
+  ],
+  "detect": [
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts"
+  ],
+  "manifests": [
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts"
+  ],
+  "version_from": [
+    [
+      "pom.xml",
+      "<(?:maven\\.compiler\\.release|java\\.version)>\\s*(\\d+)"
+    ],
+    [
+      "build.gradle*",
+      "JavaLanguageVersion\\.of\\(\\s*(\\d+)"
+    ]
+  ],
+  "sandbox": {
+    "outside": [
+      "mvn *",
+      "./mvnw *",
+      "gradle *",
+      "./gradlew *"
+    ]
+  },
+  "check": {
+    "imports": "java",
+    "code": [
+      "*.java",
+      "*.kt"
+    ],
+    "not_code": [],
+    "tests": [
+      "*Test.java",
+      "*Tests.java",
+      "*IT.java",
+      "*Test.kt",
+      "*Tests.kt"
+    ],
+    "builtin": [
+      "java",
+      "kotlin"
+    ],
+    "outside": [
+      "java.net",
+      "java.nio.channels",
+      "java.nio.file",
+      "java.rmi",
+      "java.sql"
+    ]
+  }
+}

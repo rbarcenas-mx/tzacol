@@ -346,6 +346,8 @@ def render(manifest: dict, catalog: Catalog) -> tuple[dict[str, str], dict[str, 
     owned |= role_files(working, catalog)
     owned |= agent_files(manifest, working, catalog)
     scripts = [f"tz-{role}" for role in ("adversary", "qa") if role in working]
+    if "qa" in working and acceptance_language(manifest, catalog)["run"][0] == "tz-unittest":
+        scripts += ["tz-unittest"]
     scripts += ["tz-ports"] if manifest["ports"] else []
     scripts += ["tz-guard"] if enforced else []
     if checked := checks(manifest, catalog):

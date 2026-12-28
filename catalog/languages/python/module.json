@@ -74,7 +74,8 @@
       "asyncio",
       "dbm",
       "ftplib",
-      "http",
+      "http.client",
+      "http.server",
       "imaplib",
       "poplib",
       "shelve",
@@ -84,8 +85,23 @@
       "sqlite3",
       "ssl",
       "subprocess",
-      "urllib",
+      "urllib.request",
       "xmlrpc"
+    ],
+    "builtin": []
+  },
+  "manifests": [
+    "pyproject.toml",
+    "requirements.txt"
+  ],
+  "version_from": [
+    [
+      ".python-version",
+      "(3\\.\\d+)"
+    ],
+    [
+      "pyproject.toml",
+      "requires-python\\s*=\\s*[\"'](?:==\\s*)?(3\\.\\d+)(?:\\.[\\d*]+)?[\"']"
     ]
-  }
+  ]
 }

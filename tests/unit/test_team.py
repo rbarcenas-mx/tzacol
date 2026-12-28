@@ -115,4 +115,4 @@ def test_what_qa_cannot_do_yet_is_said(declare, capsys):
     declare(team=team("team", qa={"engine": "claude", "tests": "isolated"}))
     main(["generate"])
     said = capsys.readouterr().out
-    assert "`isolated` arrives in a later version" in said and "needs a language" in said
+    assert "`isolated` arrives in a later version" in said

@@ -93,12 +93,6 @@ class Feature:
         return sorted(p for p in self.folder.iterdir() if re.search(language["files"], p.name))
 
 
-def language_of(own):
-    if not own.get("language"):
-        raise Problem("none of the languages of this project can run acceptance tests yet")
-    return own["language"]
-
-
 def ask(args, feature, own, task, extra=()):
     """The answer of QA, which sees a folder with the sources and nothing else."""
     reader = Reader("qa", None, args.effort)
@@ -156,7 +150,7 @@ def cmd_approve(args, _):
 def cmd_tests(args, own):
     feature = Feature(args.feature)
     feature.need_approval()
-    language = language_of(own)
+    language = own["language"]
     mark = secrets.token_hex(4)
     task = read(SETTINGS / "qa-tests.md").strip()
     for key, value in (("feature", feature.name), ("guide", language["guide"]), ("mark", mark)):
@@ -209,7 +203,7 @@ def results(feature, language):
 
 
 def cmd_run(args, own):
-    language = language_of(own)
+    language = own["language"]
     features = [Feature(args.feature)] if args.feature else list(Feature.all())
     if not features:
         raise Problem("there are no scenarios yet")
@@ -235,7 +229,7 @@ def cmd_show(args, own):
         raise Problem("this shows the tests, so it is only for a person, in a terminal")
     feature = Feature(args.feature)
     feature.need_approval()
-    passes, said = results(feature, language_of(own))
+    passes, said = results(feature, own["language"])
     print(said)
     return 0 if passes and all(passes.get(n) for n in feature.written()) else 1
 
@@ -245,7 +239,7 @@ def cmd_list(_, own):
     for feature in found:
         if not feature.approved():
             state = "a person has to approve the scenarios"
-        elif not own.get("language") or not feature.tests(own["language"]):
+        elif not feature.tests(own["language"]):
             state = "it needs its tests"
         else:
             state = "ready to run"

@@ -31,9 +31,9 @@ It cannot know whether the test came first or whether it is any good. That is wh
 With `hexagonal` or `clean`:
 
 - A layer does not import one that is further out.
-- The innermost layer imports no package, and no part of the language that talks to the outside, such as `sqlite3` in Python or `fs` in Node.
+- The innermost layer imports no package, and no part of the language that talks to the outside, such as `sqlite3` in Python, `fs` in Node, `java.sql`, `net/http` or `System.IO`.
 
-It knows a layer by the name of its folder, wherever it is:
+It knows a layer by the name of its folder, wherever it is and with capitals or not. In .NET, `Shop.Domain` counts as `domain`:
 
 | From the inside out | `hexagonal` | `clean` |
 |---|---|---|
@@ -56,7 +56,14 @@ If your folders have other names, or your domain uses a package on purpose:
 
 Only the files that changed can fail, so you can adopt it in a project that already exists. `tz-check --all` shows the rest.
 
-It reads the imports of Python, JavaScript and TypeScript. It does not see a dependency that is built while the program runs, nor an alias of your own that hides the name of the folder.
+It reads the imports of Python, JavaScript, TypeScript, Java, Kotlin, Go and C#. In `allowed`, write a package as your language does: `jakarta.persistence`, `github.com/google/uuid`.
+
+It does not see:
+
+- a dependency that is built while the program runs;
+- an alias of your own that hides the name of the folder;
+- in Java, Kotlin and C#, a class written with its whole name and no import;
+- in C#, what a project gets from implicit usings or from the references of its `.csproj`.
 
 ## In each pull request
 

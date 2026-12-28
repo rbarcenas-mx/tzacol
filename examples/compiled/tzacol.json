@@ -1,0 +1,12 @@
+{
+  "$schema": "../../schema/tzacol.schema.json",
+  "name": "compiled",
+  "project": "product",
+  "languages": { "java": "25", "go": "1.27", "dotnet": "10" },
+  "databases": {},
+  "tools": ["make"],
+  "method": "none",
+  "tdd": "strict",
+  "architecture": { "structure": "clean", "domain": "none", "principles": ["kiss", "yagni"] },
+  "team": { "mode": "solo", "coordinator": "claude" }
+}

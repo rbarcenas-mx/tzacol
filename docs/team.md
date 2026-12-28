@@ -52,7 +52,7 @@ tz-qa show I-01          # the complete result, only for you
 
 The name depends on your method: an entry of `intent/INTENT.md` (`I-01`), a folder of `specs/` (`001-short-name`), or a file you write in `criteria/` (`checkout` for `criteria/checkout.md`).
 
-QA only knows how to use the project if you tell it: fill in `docs/interface.md` with addresses, commands and messages. The tests use pytest or the test runner of Node, whichever language comes first in `tzacol.json`. pytest is downloaded the first time.
+QA only knows how to use the project if you tell it: fill in `docs/interface.md` with addresses, commands and messages. The tests use pytest or the test runner of Node, whichever language comes first in `tzacol.json`. pytest is downloaded the first time. If your project has neither, they are in plain Python and use the project from outside: its addresses and its commands.
 
 Commit `acceptance/` apart from the code.
 

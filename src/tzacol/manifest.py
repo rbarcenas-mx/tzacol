@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from tzacol.catalog import Catalog
+from tzacol.catalog import Catalog, home
 from tzacol.i18n import t
 
 FILE = "tzacol.json"
@@ -281,10 +281,11 @@ def engines(manifest: dict) -> list[str]:
     return list(dict.fromkeys(r["engine"] for r in team.values() if isinstance(r, dict)))
 
 
-def acceptance_language(manifest: dict, catalog: Catalog) -> dict | None:
-    """How acceptance tests are written and run: with the first language of the project that can."""
+def acceptance_language(manifest: dict, catalog: Catalog) -> dict:
+    """How acceptance tests are written and run: with the first language of the project that can, or from outside."""
     found = (catalog.of("language")[name].get("acceptance") for name in manifest["languages"])
-    return next((how for how in found if how), None)
+    generic = home() / "template" / "acceptance.json"
+    return next((how for how in found if how), None) or json.loads(generic.read_text(encoding="utf-8"))
 
 
 def active(manifest: dict, catalog: Catalog) -> dict[str, dict]:
@@ -335,8 +336,6 @@ def notes(manifest: dict, catalog: Catalog) -> list[str]:
             out.append(t("pending_model", engine=engine.title))
     if "qa" in working and team["qa"]["tests"] == "isolated":
         out.append(t("pending_isolated"))
-    if "qa" in working and not acceptance_language(manifest, catalog):
-        out.append(t("qa_without_language"))
     if manifest["sandbox"]:
         # The adversary and QA run no commands, so only these two matter.
         builders = dict.fromkeys(team[role]["engine"] for role in ("coordinator", "implementer") if role in team)

@@ -33,6 +33,7 @@ Then run `tzacol up`. `tzacol check` lists every domain and every command that r
 - **If it cannot start, no command runs.** A command that it blocks is not tried again without it.
 - **The list of domains is closed.** It starts with GitHub and the registries of your languages. An agent cannot add one: you do, in `tzacol.json`.
 - **Some commands always run outside:** Git when it talks to the remote, `ssh`, `gh`, `tz-adversary` and `tz-qa`, because they need a session or your lent key. `psql` and `redis-cli` too, if the project has those databases.
+- **Maven and Gradle run outside too.** Java ignores the proxy through which the sandbox lets the traffic out, so they could not download anything. Their plugins and your tests run with them, without the sandbox.
 - **They go outside only when they are written alone.** In a pipe, after `;`, in a loop or inside `$(...)` they stay inside and fail as if nobody had signed in. A [hook](hooks.md) refuses that form and says how to write it.
 
 **What your project probably has to add to `outside`:**

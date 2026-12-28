@@ -272,7 +272,7 @@ It is done when:
 
 **Stage 2, agents.** In five deliveries: roles and adversary; independent QA with its two levels; the sandbox and the hooks of Claude; the CI checks for TDD and dependencies; and Codex as coordinator. Done: the first, QA `protected`, the sandbox and the hooks, and the checks.
 
-**Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
+**Stage 3, catalog.** In two deliveries: Java, Go and .NET, done; and PostGIS, MySQL, MariaDB and MongoDB.
 
 **Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, the command that fills `backup`, a readable copy of the code for tools that cannot enter the container, and CI that runs only what a change touches.
 
