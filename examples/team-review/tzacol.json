@@ -8,6 +8,7 @@
   "method": "idd",
   "tdd": "guided",
   "architecture": { "structure": "simple", "domain": "none", "principles": ["kiss", "yagni"] },
+  "sandbox": { "outside": ["make *"] },
   "team": {
     "mode": "team-review",
     "coordinator": { "engine": "claude", "model": "opus", "effort": "high" },

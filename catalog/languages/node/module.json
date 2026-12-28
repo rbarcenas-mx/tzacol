@@ -40,5 +40,13 @@
       "--test-reporter-destination={report}",
       "{folder}/*.acceptance.{mjs,mts}"
     ]
+  },
+  "sandbox": {
+    "domains": [
+      "registry.npmjs.org"
+    ],
+    "writable": [
+      "~/.npm"
+    ]
   }
 }

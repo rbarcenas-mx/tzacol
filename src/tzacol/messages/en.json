@@ -102,5 +102,14 @@
   "your_ip": "YOUR-IP",
   "on_lan": "{name}: {url}  (anyone on your network, with no password, until the next `up` without --lan)",
   "ask_ports": "Which ports does the project serve? For example web=5173, api=8000. 0 for none [{default}]: ",
-  "row_ports": "Ports"
+  "row_ports": "Ports",
+  "bad_domains": "sandbox.domains: {value} is not a domain. For example maps.example.com or *.example.com",
+  "bad_outside": "sandbox.outside: {value} is not valid. Start with the name of a program, for example `make *`.",
+  "pending_sandbox": "The sandbox only covers the commands of Claude Code. Without it: {engine}.",
+  "sandbox_domains": "In the sandbox, commands reach: {list}",
+  "sandbox_outside": "Outside the sandbox: {list}",
+  "ask_sandbox": "Should the commands of the agent run in a sandbox? They would write only in the project and reach only a list of domains.\nIt is safer when nobody is watching, and some commands will need to be added to the exceptions.",
+  "row_sandbox": "Sandbox",
+  "option_sandbox_no": "No",
+  "option_sandbox_yes": "Yes"
 }

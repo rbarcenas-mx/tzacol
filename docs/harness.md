@@ -9,8 +9,8 @@ From the layer that decides to the one that only explains:
 | Protection of the main branch | GitHub | The owner of the repository | Up to you; Tzacol does not set it |
 | The container | `docker-compose.yml` | A person, with `tzacol up` | Yes |
 | Policy: what is allowed, asked and refused | `/etc/claude-code`, owned by root | A person, by building again | Yes |
-| Sandbox: what a command can touch while it runs | The same policy | The same | [Planned](sandbox.md) |
-| Hooks: checks before a command or at the end of a turn | The same policy | The same | Planned |
+| [Sandbox](sandbox.md): what a command can touch while it runs | The same policy | The same | If the project asks for it |
+| [Hooks](hooks.md): a check before each command | The same policy | The same | With QA or the sandbox |
 | Roles: coordinator, implementer, adversary and QA | The image, from `tzacol.json` | The same | Yes |
 | Settings of the project | `.claude/settings.json` in the repository | The team, in a pull request | Yours; Tzacol does not write it |
 | Rules: how to work | `RULES.md`, `AGENTS.md` | `tzacol.json` and the team | Yes, but an agent can ignore them |

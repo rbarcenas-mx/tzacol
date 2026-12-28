@@ -94,9 +94,12 @@ The decisions and their reasons are in [docs/design.md](docs/design.md). Each to
 
 | Page | What it answers |
 |---|---|
+| [methods.md](docs/methods.md) | Spec-driven, intent-driven or none: which one suits you |
 | [team.md](docs/team.md) | Who does what, the adversary and independent QA |
 | [harness.md](docs/harness.md) | What each layer around the agents enforces, and what is only a rule |
-| [sandbox.md](docs/sandbox.md) | What a command of the agent can touch (planned) |
+| [sandbox.md](docs/sandbox.md) | What a command of the agent can touch |
+| [hooks.md](docs/hooks.md) | What is checked before each command |
+| [bridge.md](docs/bridge.md) | How the agent inside and the one on your computer talk, and the folders of the container |
 | [ports.md](docs/ports.md) | How to open what runs in the container, on your computer and on your network |
 | [ssh.md](docs/ssh.md) | How to use your SSH key without copying it |
 

@@ -6,6 +6,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 COPY certs/ /usr/local/share/ca-certificates/
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      bubblewrap \
       ca-certificates \
       curl \
       git \
@@ -17,6 +18,7 @@ RUN apt-get update \
       procps \
       python3 \
       ripgrep \
+      socat \
  && update-ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt \
@@ -32,7 +34,7 @@ ARG UID=1000
 ARG GID=1000
 RUN getent group "$GID" >/dev/null || groupadd -g "$GID" dev; \
     useradd -m -o -u "$UID" -g "$GID" -s /bin/bash dev \
- && mkdir -p /workspace /state/in /state/out /backup /home/dev/.local/bin /home/dev/.npm-global /home/dev/.claude /home/dev/.codex \
+ && mkdir -p /workspace /state/in /state/out /backup /home/dev/.local/bin /home/dev/.npm-global /home/dev/.claude /home/dev/.codex /home/dev/.npm /home/dev/.cache \
  && chown -R "$UID:$GID" /home/dev /workspace /state /backup
 
 # ---- Node.js / TypeScript

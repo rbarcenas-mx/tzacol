@@ -1,0 +1,6 @@
+Tzacol
+Copyright 2026 Roberto Bárcenas Adame
+
+template/sandbox-seccomp.json and template/apparmor/tzacol-sandbox are based on the default profiles of Moby
+(https://github.com/moby/profiles), Copyright 2012-2026 Docker, Inc. and the Moby authors, under the Apache License 2.0.
+Tzacol adds the system calls and rules that bubblewrap needs.

@@ -93,9 +93,12 @@ Las decisiones y sus razones están en [docs/design.md](docs/design.md). Cada te
 
 | Página | Qué responde |
 |---|---|
+| [methods.md](docs/methods.md) | Guiado por especificación, por intención o sin método: cuál te conviene |
 | [team.md](docs/team.md) | Quién hace qué, el adversario y el QA independiente |
 | [harness.md](docs/harness.md) | Qué hace cumplir cada capa alrededor de los agentes y qué es solo una regla |
-| [sandbox.md](docs/sandbox.md) | Qué puede tocar un comando del agente (planeado) |
+| [sandbox.md](docs/sandbox.md) | Qué puede tocar un comando del agente |
+| [hooks.md](docs/hooks.md) | Qué se revisa antes de cada comando |
+| [bridge.md](docs/bridge.md) | Cómo se comunican el agente de adentro y el de tu computadora, y las carpetas del contenedor |
 | [ports.md](docs/ports.md) | Cómo abrir lo que corre en el contenedor, en tu equipo y en tu red |
 | [ssh.md](docs/ssh.md) | Cómo usar tu llave SSH sin copiarla |
 

@@ -1,0 +1,47 @@
+{
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": true,
+    "enableWeakerNestedSandbox": true,
+    "excludedCommands": [
+      "git clone *",
+      "git fetch *",
+      "git ls-remote *",
+      "git pull *",
+      "git push *",
+      "git submodule *",
+      "ssh *",
+      "tz-adversary *",
+      "tz-qa *",
+      "make *"
+    ],
+    "filesystem": {
+      "allowWrite": [
+        "~/.npm",
+        "/tmp",
+        "/state/out",
+        "/backup",
+        "~/.cache"
+      ],
+      "denyRead": [
+        "~/.claude/.credentials.json",
+        "~/.codex/auth.json"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "raw.githubusercontent.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+      ],
+      "strictAllowlist": true,
+      "allowManagedDomainsOnly": true
+    }
+  }
+}

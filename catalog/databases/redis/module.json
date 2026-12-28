@@ -30,5 +30,10 @@
   ],
   "detect_words": [
     "redis"
-  ]
+  ],
+  "sandbox": {
+    "outside": [
+      "redis-cli *"
+    ]
+  }
 }

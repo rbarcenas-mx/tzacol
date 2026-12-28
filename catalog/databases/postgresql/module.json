@@ -43,5 +43,12 @@
     "pg8000",
     "\"pg\"",
     "postgres"
-  ]
+  ],
+  "sandbox": {
+    "outside": [
+      "psql *",
+      "pg_dump *",
+      "pg_restore *"
+    ]
+  }
 }

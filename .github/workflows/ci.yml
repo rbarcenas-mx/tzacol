@@ -58,4 +58,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # What docs/sandbox.md asks of a computer with AppArmor
+      - if: matrix.example == 'team-review'
+        run: |
+          sudo install -m 644 template/apparmor/tzacol-sandbox /etc/apparmor.d/tzacol-sandbox
+          sudo apparmor_parser -r /etc/apparmor.d/tzacol-sandbox
       - run: tests/containers/run.sh ${{ matrix.example }}

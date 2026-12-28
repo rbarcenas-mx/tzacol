@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""tz-guard: a hook that reads each command of Claude Code before it runs, and refuses two kinds with the way to fix them.
+
+1. With the sandbox: a command that needs to run outside it, written in a way that keeps it inside, where it fails with an
+   error that says something else ("not logged in", "Permission denied (publickey)").
+2. With independent QA: a command that would print the acceptance tests.
+
+It is a guard against mistakes. When it does not understand a command, it lets it pass: the policy and the sandbox still
+apply. Exit code 2 refuses, and what it writes goes to the agent.
+"""
+
+import fnmatch
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+POLICY = Path(os.environ.get("TZ_POLICY_DIR", "/etc/claude-code/managed-settings.d"))
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?^\s*\2\s*$", re.M | re.S)
+JOINERS = {"&&", "\n"}
+OPERATORS = {"|", "|&", "||", ";", ";;", "&", "(", ")", *JOINERS}
+KEYWORDS = {"for", "while", "until", "if", "then", "else", "elif", "do", "done", "fi", "case", "esac", "{", "}", "!"}
+SHELLS = {"bash", "sh", "zsh", "dash"}
+
+
+def split(command):
+    """([words of each simple command], {operators between them}). Raises ValueError when it cannot."""
+    text = HEREDOC.sub(lambda found: found[3], command.replace("\\\n", " ")).strip()
+    text = re.sub(r"\d*>&\d|&>>?", " ", text)  # redirections, whose & separates nothing
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()\n")
+    lexer.whitespace, lexer.commenters, lexer.whitespace_split = " \t\r", "", True
+    parts, operators = [[]], set()
+    for token in lexer:
+        if token.strip(";&|()\n") == "" and token:
+            token = "\n" if token.strip("\n") == "" else token.strip("\n")
+            operators |= {token} if token in OPERATORS else set(token)
+            parts.append([])
+        elif token in KEYWORDS and not parts[-1]:
+            operators.add("keyword")
+        else:
+            parts[-1].append(token)
+    return [part for part in parts if part], operators
+
+
+def plain(words):
+    """The command without what Claude Code already looks through: variables in front, timeout, redirections."""
+    words = list(words)
+    while words and (re.match(r"^\w+=", words[0]) or words[0] in ("timeout", "time", "nohup")):
+        first = words.pop(0)
+        if first == "timeout":
+            while words and (words[0].startswith("-") or re.match(r"^\d", words[0])):
+                words.pop(0)
+    return words
+
+
+def needs_outside(words, patterns):
+    text = " ".join(words)
+    return any(fnmatch.fnmatchcase(text, p) or text == p.removesuffix(" *") for p in patterns)
+
+
+def without_options(words):
+    """git -C folder push -> git push"""
+    if words[:1] != ["git"]:
+        return words
+    rest = words[1:]
+    while rest and rest[0].startswith("-"):
+        rest = rest[2:] if rest[0] in ("-C", "-c") else rest[1:]
+    return ["git", *rest]
+
+
+def kept_inside(command, patterns):
+    """The command that needs to go outside and will not, or nothing."""
+    parts, operators = split(command)
+    parts = [plain(part) for part in parts]
+    outside = [part for part in parts if needs_outside(part, patterns)]
+    others = [part for part in parts if part and part not in outside and part[0] != "cd"]
+    if outside and (operators - JOINERS or others or "$(" in command or "`" in command):
+        return " ".join(outside[0])
+    for part in parts:
+        if part and part not in outside and needs_outside(without_options(part), patterns):
+            return " ".join(part)
+        inner = [part[i + 1] for i, word in enumerate(part[:-1]) if word == "-c"] if part[:1] and part[0] in SHELLS else []
+        for text in [*inner, *re.findall(r"\$\(([^()]*)\)|`([^`]*)`", " ".join(part))]:
+            text = text if isinstance(text, str) else "".join(text)
+            if text and any(needs_outside(plain(p), patterns) for p in split(text)[0]):
+                return text.strip()
+    return None
+
+
+def is_private(word):
+    return re.search(r"(^|[/:=\s'\"(])acceptance/", word) or word in ("acceptance", "./acceptance", "/workspace/acceptance")
+
+
+def excludes(words):
+    return any(re.match(r":(!|\^|\(exclude\))/?acceptance\b", word) for word in words)
+
+
+def shows_tests(command, cwd):
+    """The part that would print what QA wrote, or nothing."""
+    parts, _ = split(command)
+    for words in (without_options(plain(part)) for part in parts):
+        if not words or words[0] in ("tz-qa", "mkdir") or excludes(words):
+            continue
+        git = words[1] if words[0] == "git" and len(words) > 1 else ""
+        if git in ("add", "commit", "status", "rm", "mv", "restore", "ls-files", "check-ignore"):
+            continue
+        if any(is_private(word) for word in words):
+            return " ".join(words)
+        patch = git in ("diff", "show") or (git in ("log", "stash") and {"-p", "-u", "--patch"} & set(words))
+        quiet = {"--stat", "--shortstat", "--numstat", "--name-only", "--name-status", "--quiet", "-s", "--no-patch"}
+        if not patch or quiet & set(words) or any(word.startswith("--output") for word in words):
+            continue
+        args = [word for word in words[2:] if word not in ("-p", "-u", "--patch") and not word.startswith((">", "2>"))]
+        listing = ["git", git, *(["show"] if git == "stash" and "show" not in args else []), "--name-only"]
+        listing += [] if git in ("diff", "stash") else ["--format="]
+        found = subprocess.run([*listing, *args], cwd=cwd, capture_output=True, text=True, timeout=5, check=False)
+        if any(name.startswith("acceptance/") for name in found.stdout.splitlines()):
+            return " ".join(words)
+    return None
+
+
+def main():
+    call = json.load(sys.stdin)
+    command = (call.get("tool_input") or {}).get("command") or ""
+    cwd = call.get("cwd") or "."
+    try:
+        sandbox = POLICY / "sandbox.json"
+        if sandbox.is_file():
+            patterns = json.loads(sandbox.read_text(encoding="utf-8"))["sandbox"]["excludedCommands"]
+            if found := kept_inside(command, patterns):
+                print(
+                    f"`{found[:120]}` needs to run outside the sandbox, and written like this it would stay inside and fail "
+                    "as if nobody had signed in. Run it as a command of its own: no pipe, no `;` or `||`, no loop, no "
+                    "`$(...)`, no `bash -c`, no `git -C`. To pass a long text, write it to a file and use the option that "
+                    "reads a file, such as `--body-file`.",
+                    file=sys.stderr,
+                )
+                return 2
+        if (POLICY / "qa.json").is_file() and (found := shows_tests(command, cwd)):
+            print(
+                f"`{found[:120]}` would show the acceptance tests, which only QA and the person may read. To see the rest "
+                "of a change, add: -- . ':!acceptance'. To know which scenarios pass: tz-qa run",
+                file=sys.stderr,
+            )
+            return 2
+    except (ValueError, OSError, KeyError, subprocess.TimeoutExpired):
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

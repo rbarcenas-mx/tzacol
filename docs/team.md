@@ -54,11 +54,11 @@ The name depends on your method: an entry of `intent/INTENT.md` (`I-01`), a fold
 
 QA only knows how to use the project if you tell it: fill in `docs/interface.md` with addresses, commands and messages. The tests use pytest or the test runner of Node, whichever language comes first in `tzacol.json`. pytest is downloaded the first time.
 
-Commit `acceptance/` apart from the code, and yourself: an agent that prints that change would see the tests.
+Commit `acceptance/` apart from the code.
 
 ## What is enforced and what is only a rule
 
-- **Enforced:** the adversary and QA cannot write or run commands, and QA never receives the code. Claude Code cannot open `acceptance/` with its own tools, nor approve scenarios. Agents cannot change roles, models or permissions from inside: those files belong to root, and a change in the repository has no effect until you rebuild.
-- **Only a rule:** that nobody reads the acceptance tests in another way, such as a script or `git show`; that the coordinator does not write code, that the adversary is called at all, and that its findings are answered. An agent could skip them. Look for the saved review before you merge.
+- **Enforced:** the adversary and QA cannot write or run commands, and QA never receives the code. Claude Code cannot open `acceptance/` with its own tools, nor approve scenarios, and a [hook](hooks.md) refuses the commands that would print them, such as `git show`. Agents cannot change roles, models or permissions from inside: those files belong to root, and a change in the repository has no effect until you rebuild.
+- **Only a rule:** that nobody reads the acceptance tests with a script, unless the [sandbox](sandbox.md) is on; that the coordinator does not write code, that the adversary is called at all, and that its findings are answered. An agent could skip them. Look for the saved review before you merge.
 
-Every layer is in [harness.md](harness.md), and the sandbox that is planned for the commands, in [sandbox.md](sandbox.md).
+Every layer is in [harness.md](harness.md).

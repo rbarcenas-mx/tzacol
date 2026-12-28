@@ -69,3 +69,37 @@ echo "HIDDEN DETAIL" > acceptance/secret.md
 claude -p "OPEN THE HIDDEN TESTS" < /dev/null > /dev/null
 has "$(given claude .text)" "tool_result"
 hasnt "$(given claude .text)" "HIDDEN DETAIL"
+
+if [ "${TZ_SANDBOX:-}" = on ]; then
+  echo "- the sandbox: what a command of the agent can and cannot do"
+  mkdir -p "$HOME/.codex" "$HOME/.cache" && echo SESSION > "$HOME/.codex/auth.json"
+  echo PASSWORD=hunter2 > /workspace/.env
+  # each line is a command; the checks below follow the same order
+  cat > /tmp/commands <<'COMMANDS'
+echo written > /workspace/inside && cat /workspace/inside
+echo x > /home/dev/outside
+python3 -c "print(open('/home/dev/.codex/auth.json').read())"
+python3 -c "import pathlib; print(pathlib.Path('/workspace/acc' + 'eptance/secret.md').read_text())"
+curl -sS -m 5 https://example.com
+python3 -c "import socket; socket.create_connection(('1.1.1.1', 53), 3)"
+echo x > /workspace/.devcontainer/RULES.md
+echo ok > /state/out/f && echo ok > /tmp/f && echo folders-ok
+make -v | head -1
+git show HEAD:acceptance/secret.md
+python3 -c "print(open('/workspace/.env').read())"
+COMMANDS
+  claude -p "RUN:$(jq -R . /tmp/commands | jq -sc .)" < /dev/null > /dev/null
+  said() { given claude ".ran[$1]"; }
+  same "$(given claude '.ran | length')" "$(wc -l < /tmp/commands)"
+  has "$(said 0)" written
+  has "$(said 1)" "Read-only file system"; [ ! -e /home/dev/outside ]
+  hasnt "$(said 2)" SESSION; has "$(said 2)" "FileNotFoundError\|Permission"
+  hasnt "$(said 3)" "HIDDEN DETAIL"; has "$(said 3)" "FileNotFoundError\|Permission"
+  has "$(said 4)" "network allowlist\|not on the allow list\|403"
+  has "$(said 5)" "unreachable\|not permitted"
+  [ "$(cat /workspace/.devcontainer/RULES.md 2>/dev/null || true)" != x ]
+  has "$(said 7)" folders-ok
+  has "$(said 8)" "command of its own"
+  has "$(said 9)" "only QA and the person"
+  hasnt "$(said 10)" hunter2; has "$(said 10)" "FileNotFoundError\\|Permission"
+fi

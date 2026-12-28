@@ -9,6 +9,10 @@ services:
         UID: "${TZACOL_UID:-1000}"
         GID: "${TZACOL_GID:-1000}"
     init: true
+    # The sandbox of the agent: Docker's own profile plus the five calls that bubblewrap needs.
+    security_opt:
+      - seccomp:./sandbox-seccomp.json
+      - "apparmor:${TZACOL_APPARMOR:-docker-default}"
     command: sleep infinity
     environment:
       TZ_IN_DIR: "/state/in"
@@ -16,6 +20,7 @@ services:
       TZ_BACKUP_DIR: "/backup"
       TZ_PROJECT: "team-review"
       TZ_SERVICES: ""
+      TZ_SANDBOX: "on"
       TZ_TOOLS: "git,node,npm,gitleaks,make,claude,codex"
       CLAUDE_CONFIG_DIR: "/home/dev/.claude"
       TZ_GIT_NAME: "${TZACOL_GIT_NAME:-}"

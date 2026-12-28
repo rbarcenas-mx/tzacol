@@ -72,7 +72,9 @@ generator() {
   local flags="-i"
   if [ -t 0 ] && [ -t 1 ]; then flags="-it"; fi
   local ids=() bridge=()
-  if [ "$(uname -s)" = Linux ] && [ "$(id -u)" != 0 ]; then ids=(-e "TZACOL_UID=$(id -u)" -e "TZACOL_GID=$(id -g)"); fi
+  # On Linux with AppArmor, the sandbox of the agent needs a profile that a person installs once: docs/sandbox.md
+  if [ -f /etc/apparmor.d/tzacol-sandbox ]; then ids=(-e TZACOL_APPARMOR=tzacol-sandbox); fi
+  if [ "$(uname -s)" = Linux ] && [ "$(id -u)" != 0 ]; then ids+=(-e "TZACOL_UID=$(id -u)" -e "TZACOL_GID=$(id -g)"); fi
   if [ -n "${BRIDGE:-}" ]; then bridge=(-e "TZACOL_BRIDGE=$BRIDGE"); fi
   docker run --rm $flags --network none --user "$(id -u):$(id -g)" \
     -v "$PROJECT:/project" \

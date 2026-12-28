@@ -156,6 +156,33 @@
         }
       }
     },
+    "sandbox": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "domains": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(\\*\\.)?([a-z0-9-]+\\.)+[a-z][a-z0-9-]*$"
+              }
+            },
+            "outside": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._/-]+( .+)?$"
+              }
+            }
+          }
+        }
+      ]
+    },
     "team": {
       "type": "object",
       "required": [

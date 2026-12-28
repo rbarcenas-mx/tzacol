@@ -72,7 +72,49 @@
       "{effort}"
     ]
   },
-  "qa_files": {
-    "roles/qa.json": "claude/managed-settings.d/qa.json"
+  "policies": {
+    "qa": {
+      "roles/qa.json": "claude/managed-settings.d/qa.json"
+    },
+    "sandbox": {
+      "roles/sandbox.json": "claude/managed-settings.d/sandbox.json"
+    },
+    "guard": {
+      "roles/guard.json": "claude/managed-settings.d/guard.json"
+    }
+  },
+  "sandbox": {
+    "apt": [
+      "bubblewrap",
+      "socat"
+    ],
+    "domains": [
+      "github.com",
+      "api.github.com",
+      "codeload.github.com",
+      "raw.githubusercontent.com",
+      "objects.githubusercontent.com",
+      "release-assets.githubusercontent.com"
+    ],
+    "outside": [
+      "git clone *",
+      "git fetch *",
+      "git ls-remote *",
+      "git pull *",
+      "git push *",
+      "git submodule *",
+      "ssh *",
+      "tz-adversary *",
+      "tz-qa *"
+    ],
+    "hidden": [
+      "~/.claude/.credentials.json"
+    ],
+    "writable": [
+      "/tmp",
+      "/state/out",
+      "/backup",
+      "~/.cache"
+    ]
   }
 }

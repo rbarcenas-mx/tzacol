@@ -53,6 +53,16 @@ The session a person talks to is the coordinator. This part is for it; if you we
 - Show the person the review as it came. Never argue with the reviewer in the goal, and never hide a finding.
 - An approval is an opinion, not a permission: merging is still up to the person.
 
+## Sandbox
+
+Your commands run in a sandbox: they write only in the project and a few folders, and they reach only a list of domains. When it blocks something, do not look for a way around it. Say what you need, and the person decides whether to add it to `sandbox` in `tzacol.json`.
+
+These run outside it, and only as a command of their own, without a pipe, `;`, a loop or `$(...)`:
+
+`git clone *`, `git fetch *`, `git ls-remote *`, `git pull *`, `git push *`, `git submodule *`, `ssh *`, `tz-adversary *`, `tz-qa *`, `make *`
+
+A server that you start inside the sandbox has a `localhost` of its own, which nobody else reaches. The same happens with databases: they are not visible from inside.
+
 ## Working with people and other agents
 
 - When something is unclear, ask. Do not invent a requirement.

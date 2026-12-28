@@ -30,6 +30,11 @@ for service in split("TZ_SERVICES"):
         check(host, True)
     except OSError as error:
         check(host, False, f"no answer on port {port}: {error}")
+if os.environ.get("TZ_SANDBOX") == "on" and not os.environ.get("SANDBOX_RUNTIME"):  # from inside it cannot be tested
+    probe = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--unshare-all", "--die-with-parent", "true"]
+    ready = all(shutil.which(tool) for tool in ("bwrap", "socat"))
+    ready = ready and subprocess.run(probe, capture_output=True, check=False).returncode == 0
+    check("sandbox of the agent", ready, "it cannot start, so the agent will not run commands. See docs/sandbox.md")
 for item in split("TZ_PORTS"):
     name, _, port = item.split(":")
     try:  # not a failure: the project may not be running

@@ -11,8 +11,8 @@ from tzacol import host
 from tzacol.catalog import Catalog, home, tzacol_version
 from tzacol.detect import detect
 from tzacol.i18n import t
-from tzacol.manifest import FILE, ManifestError, load, notes, resolve, schema, slug
-from tzacol.render import ENV, apply, plan, port_keys, render, select
+from tzacol.manifest import FILE, ManifestError, load, notes, policies, resolve, schema, slug
+from tzacol.render import ENV, apply, plan, port_keys, render, sandbox_lists, select
 from tzacol.wizard import Wizard
 
 EDITED = 3
@@ -68,6 +68,10 @@ def cmd_check(_, catalog: Catalog) -> int:
     print(t("domains", list=", ".join(sorted(domains))))
     if runtime := sorted({d for m, _ in selection.pieces for d in m.get("runtime_domains", [])}):
         print(t("runtime_domains", list=", ".join(runtime)))
+    if "sandbox" in policies(manifest, catalog):
+        lists = sandbox_lists(manifest, selection)
+        print(t("sandbox_domains", list=", ".join(lists["domains"])))
+        print(t("sandbox_outside", list=", ".join(lists["outside"])))
     show_notes(manifest, catalog)
     return show_edited(todo)
 

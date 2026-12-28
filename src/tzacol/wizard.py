@@ -22,6 +22,7 @@ class Wizard:
             "tools": [n for n, m in catalog.of("tool").items() if m.get("recommended")],
             "principles": ["kiss", "yagni"],
             "ports": {},
+            "sandbox": "no",
         }
 
     def able(self, role: str) -> list[str]:
@@ -74,7 +75,8 @@ class Wizard:
                 rows += ["implementer", "qa"]
             if self.value("mode") == "team-review":
                 rows += ["adversary"]
-        return [*rows, "ports"]
+        can = any("sandbox" in self.catalog.of("agent")[a].get("policies", {}) for a in self.state["ai"])
+        return [*rows, "ports", *(["sandbox"] if can else [])]
 
     # ---- asking
     def options(self, key: str) -> dict[str, str]:
@@ -93,6 +95,7 @@ class Wizard:
             "domain": DOMAINS,
             "mode": MODES,
             "qa": ("no", *QA_TESTS),
+            "sandbox": ("no", "yes"),
         }
         return {n: t(f"option_{key}_{n}") for n in fixed[key]}
 
@@ -168,6 +171,8 @@ class Wizard:
                 if key in self.keys():
                     self.question(key)
             self.question("ports")
+            if "sandbox" in self.keys():
+                self.question("sandbox")
         while True:
             rows = self.keys()
             self.say("\n" + t("summary"))
@@ -199,6 +204,8 @@ class Wizard:
         }
         if self.state["ports"]:
             data["ports"] = self.state["ports"]
+        if "sandbox" in self.keys() and self.state["sandbox"] == "yes":
+            data["sandbox"] = True
         if self.state["ai"]:
             team = {"mode": self.value("mode"), "coordinator": self.value("coordinator")}
             for role in ("implementer", "adversary"):

@@ -1,0 +1,38 @@
+# AppArmor profile for a container whose agent runs its commands in a sandbox. Only Linux computers with AppArmor, such as
+# Ubuntu, need it; Docker Desktop and WSL2 do not. A person installs it once: see docs/sandbox.md
+#
+# It is Docker's default profile, with what bubblewrap needs: user namespaces and mounts, which stay inside the container.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile tzacol-sandbox flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/base>
+
+  network,
+  capability,
+  file,
+
+  userns,
+  mount,
+  umount,
+  pivot_root,
+
+  signal (receive) peer=unconfined,
+  signal (receive) peer=runc,
+  signal (receive) peer=crun,
+  signal (send, receive) peer=tzacol-sandbox,
+  ptrace (trace, read, tracedby, readby) peer=tzacol-sandbox,
+
+  deny @{PROC}/sysrq-trigger rwklx,
+  deny @{PROC}/kcore rwklx,
+  deny @{PROC}/sys/kernel/{?,??,[^s][^h][^m]**} w,
+  deny @{PROC}/sys/[^kun]** w,
+  deny /sys/[^f]*/** wklx,
+  deny /sys/f[^s]*/** wklx,
+  deny /sys/fs/[^c]*/** wklx,
+  deny /sys/fs/c[^g]*/** wklx,
+  deny /sys/fs/cg[^r]*/** wklx,
+  deny /sys/firmware/** rwklx,
+  deny /sys/devices/virtual/powercap/** rwklx,
+  deny /sys/kernel/security/** rwklx,
+}

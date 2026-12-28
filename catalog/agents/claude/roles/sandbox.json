@@ -1,0 +1,19 @@
+{
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": true,
+    "enableWeakerNestedSandbox": true,
+    "excludedCommands": ["{outside}"],
+    "filesystem": {
+      "allowWrite": ["{writable}"],
+      "denyRead": ["{hidden}"]
+    },
+    "network": {
+      "allowedDomains": ["{domains}"],
+      "strictAllowlist": true,
+      "allowManagedDomainsOnly": true
+    }
+  }
+}

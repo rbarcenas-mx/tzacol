@@ -24,6 +24,8 @@ PRESETS = {
 }
 
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]{0,99}$")
+DOMAIN = re.compile(r"^(\*\.)?([a-z0-9-]+\.)+[a-z][a-z0-9-]*$")
+OUTSIDE = re.compile(r"^[A-Za-z0-9._/-]+( .+)?$")  # it names a program: never "*"
 PORT_NAME = re.compile(r"^[a-z][a-z0-9-]{0,19}$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,49}$")
 SECRET = re.compile(
@@ -87,6 +89,7 @@ def resolve(data: object, catalog: Catalog) -> dict:
         "architecture",
         "ports",
         "team",
+        "sandbox",
     )
     known("", data, keys)
 
@@ -167,6 +170,20 @@ def resolve(data: object, catalog: Catalog) -> dict:
 
     team = _team(data.get("team"), preset, catalog, problems, one_of, known)
 
+    box = data.get("sandbox", False)
+    if isinstance(box, dict):
+        known("sandbox.", box, ("domains", "outside"))
+    elif not isinstance(box, bool):
+        problems.append(t("bad_type", key="sandbox"))
+    sandbox = {"domains": [], "outside": [], **(box if isinstance(box, dict) else {})} if box is not False else None
+    for key, pattern in (("domains", DOMAIN), ("outside", OUTSIDE)) if sandbox else ():
+        if not isinstance(sandbox[key], list):
+            problems.append(t("bad_type", key=f"sandbox.{key}"))
+            continue
+        for item in sandbox[key]:
+            if not (isinstance(item, str) and pattern.match(item)):
+                problems.append(t(f"bad_{key}", value=json.dumps(item)))
+
     if problems:
         raise ManifestError(problems)
     return {
@@ -179,6 +196,7 @@ def resolve(data: object, catalog: Catalog) -> dict:
         "tdd": tdd,
         "architecture": architecture,
         "ports": dict(ports),
+        "sandbox": sandbox,
         "team": team,
     }
 
@@ -254,6 +272,18 @@ def active(manifest: dict, catalog: Catalog) -> dict[str, dict]:
     return result
 
 
+def sandboxed(manifest: dict, catalog: Catalog) -> list[str]:
+    """The agents of the project whose commands Tzacol can put in a sandbox."""
+    return [n for n in engines(manifest) if "sandbox" in catalog.of("agent")[n].get("policies", {})]
+
+
+def policies(manifest: dict, catalog: Catalog) -> list[str]:
+    """What the harness of the agents has to enforce in this project."""
+    found = ["qa"] if "qa" in active(manifest, catalog) else []
+    found += ["sandbox"] if manifest["sandbox"] and sandboxed(manifest, catalog) else []
+    return [*found, "guard"] if found else []
+
+
 def notes(manifest: dict, catalog: Catalog) -> list[str]:
     """What is accepted but has no effect yet, and what the person should know."""
     out = []
@@ -273,6 +303,12 @@ def notes(manifest: dict, catalog: Catalog) -> list[str]:
         out.append(t("pending_isolated"))
     if "qa" in working and not acceptance_language(manifest, catalog):
         out.append(t("qa_without_language"))
+    if manifest["sandbox"]:
+        # The adversary and QA run no commands, so only these two matter.
+        builders = dict.fromkeys(team[role]["engine"] for role in ("coordinator", "implementer") if role in team)
+        without = [agents[n].title for n in builders if n not in sandboxed(manifest, catalog)]
+        if without or not team:
+            out.append(t("pending_sandbox", engine=", ".join(without) or "-"))
     if manifest["tdd"] == "strict":
         out.append(t("pending_tdd"))
     if manifest["architecture"]["structure"] in ("hexagonal", "clean"):
@@ -341,6 +377,19 @@ def schema(catalog: Catalog) -> dict:
                 "type": "object",
                 "additionalProperties": False,
                 "patternProperties": {PORT_NAME.pattern: {"type": "integer", "minimum": 1, "maximum": 65535}},
+            },
+            "sandbox": {
+                "oneOf": [
+                    {"type": "boolean"},
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "domains": {"type": "array", "items": {"type": "string", "pattern": DOMAIN.pattern}},
+                            "outside": {"type": "array", "items": {"type": "string", "pattern": OUTSIDE.pattern}},
+                        },
+                    },
+                ]
             },
             "team": {
                 "type": "object",

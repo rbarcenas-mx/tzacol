@@ -16,5 +16,13 @@
   "recommended": true,
   "home": {
     "gh-config": ".config/gh"
+  },
+  "sandbox": {
+    "outside": [
+      "gh *"
+    ],
+    "hidden": [
+      "~/.config/gh"
+    ]
   }
 }

@@ -49,5 +49,14 @@
       "--junitxml={report}",
       "{folder}"
     ]
+  },
+  "sandbox": {
+    "domains": [
+      "files.pythonhosted.org",
+      "pypi.org"
+    ],
+    "writable": [
+      "~/.local/share/uv"
+    ]
   }
 }

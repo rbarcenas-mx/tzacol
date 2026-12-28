@@ -30,7 +30,7 @@ def values(root: Path, selection: Selection, ports: dict[str, int], lan=(), env=
     current = read(root / ENV)
     used = {int(p) for p in env.get("TZACOL_USED_PORTS", "").split(",") if p.strip().isdigit()}
     result = {}
-    for key in ("TZACOL_UID", "TZACOL_GID", "TZACOL_GIT_NAME", "TZACOL_GIT_EMAIL", "TZACOL_BRIDGE"):
+    for key in ("TZACOL_UID", "TZACOL_GID", "TZACOL_GIT_NAME", "TZACOL_GIT_EMAIL", "TZACOL_BRIDGE", "TZACOL_APPARMOR"):
         if value := env.get(key) or current.get(key):
             result[key] = value
     wanted = {f"{m.name.upper()}_PORT": m.get("port") for m, _ in selection.all("database")}

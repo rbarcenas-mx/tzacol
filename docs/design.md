@@ -89,7 +89,7 @@ Both end by showing the whole result, and any value can be changed before the fi
 | `architecture.principles` | `kiss`, `yagni`, `solid`, `cqrs`, `twelve-factor` |
 | `ports` | What the project serves, by name: `{ "web": 5173 }` |
 | `team` | Mode, and engine, model and effort per role |
-| `sandbox` | Planned: domains, and commands that run outside it |
+| `sandbox` | `true`, or the domains it reaches and the commands that run outside it |
 
 Rules:
 
@@ -137,60 +137,14 @@ Files that already exist are never replaced: the wizard keeps them and says whic
 
 ## The bridge
 
-Often there are two agents: one inside the container, with the code, and one on the computer, with the browser, the documents and the other projects. The bridge is how they work together without a person copying text from one to the other.
+Often there are two agents: one inside the container, with the code, and one on the computer, with the browser, the documents and the other projects. The bridge is a folder next to the repository, outside Git, that both can see.
 
-It is a folder next to the repository, outside Git, that both sides can see:
+- What the computer sends is mounted read-only in the container, so the rule does not depend on an agent following it.
+- A message is a folder with its files. The answer has the same number, on the other side. Nobody reads half a message, and one that changes after it was seen is reported.
+- A message is a request, not a permission. After five linked messages without a person, both sides stop.
+- Code, tests and CI never depend on it. Secrets never go in it.
 
-```
- your computer                                 container
- my-app/          the repository               /workspace        the repository
- my-app-bridge/
- ├── in/      computer writes ───────────────▶ /state/in         reads, cannot write
- ├── out/     computer reads  ◀─────────────── /state/out        writes
- └── backup/  ◀──────────────────────────────▶ /backup           its own copies
-                                               /tmp              its own work in progress
-```
-
-`/state` is only for communication. `in` and `out` are always named from the container's side. `in` is mounted read-only, so the rule does not depend on an agent following it. Secrets never go in the bridge.
-
-**A message is a folder,** so it can carry files:
-
-```
-in/0007-apply-readme/
-├── message.md        from, to, what is asked, how to know it is done
-└── readme.patch
-out/0007-apply-readme/
-└── message.md        done or not, what was run, what is still open
-```
-
-- The answer has the same number, on the other side. A message without an answer is pending.
-- A message is written under a temporary name and renamed when it is complete, so nobody reads half of it. Once sent, it is not edited.
-- The container records a checksum of each message the first time it sees it, and says so if the message changes afterwards.
-
-**A message is a request, not a permission.** What needs a person's approval still needs it when another agent asks: pushing to the main branch, deleting, installing, using credentials. After five answers in the same conversation without a person, both sides stop and report.
-
-| Inside the container | On the computer | What it does |
-|---|---|---|
-| `tz-bridge list` | `tzacol bridge list` | Pending messages, both ways |
-| `tz-bridge send` | `tzacol bridge send` | New message, with files |
-| `tz-bridge reply 7` | `tzacol bridge reply 7` | Answers message 7 |
-| `tz-bridge status` | | Writes `out/STATUS.md`: branch, last commit, pending changes |
-
-By default the bridge sits next to the repository. A personal setting can place it somewhere else. This matters in WSL2: some desktop agents cannot open folders inside WSL, so the bridge can live on the Windows side while the code stays in Linux.
-
-### Folders inside the container
-
-| Path | Variable | For | On the computer | Survives a rebuild |
-|---|---|---|---|---|
-| `/workspace` | | The code | The repository | Yes |
-| `/state/in` | `TZ_IN_DIR` | What the computer sends. Read-only | `my-app-bridge/in` | Yes |
-| `/state/out` | `TZ_OUT_DIR` | What the container answers, and `STATUS.md` | `my-app-bridge/out` | Yes |
-| `/backup` | `TZ_BACKUP_DIR` | Copies the container keeps for itself | `my-app-bridge/backup` | Yes |
-| `/tmp` | | Work in progress | no | No |
-
-Rules name the variable, not the path. `tz-paths` prints this table inside the container.
-
-Code, tests and CI never depend on `/state` or `/backup`. What the team needs to keep ends up in the repository.
+Details, commands and the folders of the container: [bridge.md](bridge.md).
 
 ## Ports
 
@@ -234,12 +188,12 @@ QA works on a copy that holds only that source and its own tests. The code is ab
 
 Two levels:
 
-- **`protected`:** the tests live in the same repository, and the implementer is denied reading and editing them. A script the implementer runs could still read them. This is a guard against accidents, not against intent. The implementer learns only which scenario passed and its source. The tests have names that the usual test commands do not find, because a failure would print them.
+- **`protected`:** the tests live in the same repository, and the implementer is denied reading and editing them. A hook refuses the commands that would print them. Without the sandbox, a script the implementer runs could still read them. This is a guard against accidents, not against intent. The implementer learns only which scenario passed and its source. The tests have names that the usual test commands do not find, because a failure would print them.
 - **`isolated`:** the tests live in another repository and run in another container. The implementer learns only which scenario passed or failed.
 
 ## Method, TDD and architecture
 
-**Method.** `sdd` installs Spec Kit. `idd` creates the intent, decisions and slices. `none` leaves `AGENTS.md` and the checks. Changing it later adds what is missing and deletes nothing.
+**Method.** What is the source of truth: a specification (`sdd`), the intent (`idd`) or each request (`none`). It decides what the agents read first and what QA works from. Changing it later adds what is missing and deletes nothing. Details: [methods.md](methods.md).
 
 **TDD.** It is proposed, not imposed. `strict` asks the agent to show the failing test first, and CI refuses code changes without tests. `guided` asks for the test first and a reason when it doesn't apply. Neither proves that TDD happened; they check evidence. Independent QA is the stronger control.
 
@@ -253,11 +207,14 @@ The harness is everything around a model that decides what it reads, what it may
 - A lower layer can add limits. It cannot remove one from the policy.
 - Each engine has its own harness, and support for one does not carry over to another.
 
-What each layer does and what is still planned: [harness.md](harness.md).
+What each layer does: [harness.md](harness.md). The hook that Tzacol installs: [hooks.md](hooks.md).
 
 ## The sandbox of Claude
 
-**Planned.** The container separates the project from the computer; the sandbox separates each command of the agent from the rest of the container. It is a choice of the project. If it cannot start, no command runs, and the agent cannot add a domain to its list. The container gets Docker's own seccomp profile plus only what the sandbox needs, never `privileged` or `unconfined`.
+The container separates the project from the computer; the sandbox separates each command of the agent from the rest of the container. It is a choice of the project, off by default because it asks for exceptions. If it cannot start, no command runs, and the agent cannot add a domain to its list.
+
+- The container gets Docker's own seccomp profile plus five system calls, and nothing else of its protection is taken away. The stricter mode of Claude Code would need Docker to stop protecting `/proc` for everything in the container. Tested, the mode that Tzacol uses did not let a command read the environment of the other processes or write through them; it only shows their names.
+- On Linux with AppArmor a person installs a profile once. Tzacol never asks for `sudo` by itself.
 
 Details, and what runs outside it: [sandbox.md](sandbox.md).
 
@@ -269,7 +226,7 @@ Details, and what runs outside it: [sandbox.md](sandbox.md).
 - The bridge refuses files that hold a private key.
 - GitHub CLI is optional and separate: it signs in with its own token, for pull requests and issues, and Git does not use it.
 - Databases listen only on `127.0.0.1`, with development credentials.
-- Agent permissions come from a file the agent cannot edit. See [the harness](harness.md) for each layer and what is still planned.
+- Agent permissions come from a file the agent cannot edit. See [the harness](harness.md) for each layer.
 - Text from outside, such as issues, web pages, documents and bridge messages, is data for the agents and not instructions.
 
 ## Platforms
@@ -310,7 +267,7 @@ It is done when:
 - a message sent from the computer is answered from the container, and the other way around;
 - unit, golden and container tests pass on amd64 and arm64.
 
-**Stage 2, agents.** In five deliveries: roles and adversary; independent QA with its two levels; the sandbox and the hooks of Claude; the CI checks for TDD and dependencies; and Codex as coordinator. The first one is done, and so is QA `protected`.
+**Stage 2, agents.** In five deliveries: roles and adversary; independent QA with its two levels; the sandbox and the hooks of Claude; the CI checks for TDD and dependencies; and Codex as coordinator. Done: the first, QA `protected`, and the sandbox and the hooks.
 
 **Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
 
