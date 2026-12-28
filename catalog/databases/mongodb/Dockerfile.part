@@ -1,0 +1,3 @@
+# The shell comes from the official image. The server runs in its own container.
+COPY --from=mongo:{version} /usr/bin/mongosh /usr/local/bin/mongosh
+RUN mongosh --version

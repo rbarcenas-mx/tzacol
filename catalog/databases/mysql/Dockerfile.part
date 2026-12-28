@@ -1,0 +1,3 @@
+# Debian brings the client of MariaDB, which also speaks to MySQL. MySQL signs its own certificate, and this client would
+# refuse it. The one from MySQL does not look at it either. For a server outside, add --ssl-verify-server-cert.
+RUN printf '[client]\ndisable-ssl-verify-server-cert\n' > /etc/mysql/conf.d/tzacol.cnf && mysql --version

@@ -1,0 +1,45 @@
+{
+  "name": "mariadb",
+  "kind": "database",
+  "title": "MariaDB",
+  "versions": [
+    "12.3",
+    "11.8"
+  ],
+  "default": "12.3",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "port": 3306,
+  "domains": [
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com"
+  ],
+  "apt": [
+    "mariadb-client",
+    "mariadb-client-compat"
+  ],
+  "tools": [
+    "mariadb",
+    "mariadb-dump"
+  ],
+  "env": {
+    "MARIADB_URL": "mysql://app:app@mariadb:3306/app"
+  },
+  "volumes": [
+    "mariadb-data"
+  ],
+  "detect_words": [
+    "mariadb"
+  ],
+  "sandbox": {
+    "outside": [
+      "mysql *",
+      "mysqldump *",
+      "mariadb *",
+      "mariadb-dump *"
+    ]
+  }
+}

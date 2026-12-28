@@ -101,6 +101,7 @@ The decisions and their reasons are in [docs/design.md](docs/design.md). Each to
 | [hooks.md](docs/hooks.md) | What is checked before each command |
 | [checks.md](docs/checks.md) | What is checked about the tests and the architecture, here and in each pull request |
 | [bridge.md](docs/bridge.md) | How the agent inside and the one on your computer talk, and the folders of the container |
+| [databases.md](docs/databases.md) | Which databases there are, how to reach them and where the data is |
 | [ports.md](docs/ports.md) | How to open what runs in the container, on your computer and on your network |
 | [ssh.md](docs/ssh.md) | How to use your SSH key without copying it |
 

@@ -1,0 +1,41 @@
+{
+  "name": "mongodb",
+  "kind": "database",
+  "title": "MongoDB",
+  "versions": [
+    "9.0",
+    "8.0"
+  ],
+  "default": "9.0",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "port": 27017,
+  "domains": [
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com"
+  ],
+  "apt": [
+    "libgssapi-krb5-2"
+  ],
+  "tools": [
+    "mongosh"
+  ],
+  "env": {
+    "MONGODB_URL": "mongodb://app:app@mongodb:27017/app?authSource=admin"
+  },
+  "volumes": [
+    "mongodb-data",
+    "mongodb-config"
+  ],
+  "detect_words": [
+    "mongo"
+  ],
+  "sandbox": {
+    "outside": [
+      "mongosh *"
+    ]
+  }
+}

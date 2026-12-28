@@ -1,0 +1,17 @@
+mariadb:
+  image: mariadb:{version}
+  restart: unless-stopped
+  environment:
+    MARIADB_ROOT_PASSWORD: app
+    MARIADB_DATABASE: app
+    MARIADB_USER: app
+    MARIADB_PASSWORD: app
+  ports:
+    - "127.0.0.1:${MARIADB_PORT:-3306}:3306"
+  volumes:
+    - mariadb-data:/var/lib/mysql
+  healthcheck:
+    test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+    interval: 3s
+    timeout: 5s
+    retries: 40

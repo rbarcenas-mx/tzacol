@@ -1,0 +1,45 @@
+{
+  "name": "mysql",
+  "kind": "database",
+  "title": "MySQL",
+  "versions": [
+    "9.7",
+    "8.4"
+  ],
+  "default": "9.7",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "port": 3306,
+  "domains": [
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "production.cloudflare.docker.com"
+  ],
+  "apt": [
+    "mariadb-client",
+    "mariadb-client-compat"
+  ],
+  "tools": [
+    "mysql",
+    "mysqldump"
+  ],
+  "env": {
+    "MYSQL_URL": "mysql://app:app@mysql:3306/app"
+  },
+  "volumes": [
+    "mysql-data"
+  ],
+  "detect_words": [
+    "mysql"
+  ],
+  "sandbox": {
+    "outside": [
+      "mysql *",
+      "mysqldump *",
+      "mariadb *",
+      "mariadb-dump *"
+    ]
+  }
+}

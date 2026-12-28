@@ -42,7 +42,10 @@
     "asyncpg",
     "pg8000",
     "\"pg\"",
-    "postgres"
+    "postgres",
+    "pgx",
+    "npgsql",
+    "lib/pq"
   ],
   "sandbox": {
     "outside": [

@@ -36,3 +36,14 @@ def test_the_messages_match_in_both_languages():
     for key in english:
         fields = [sorted(part.split("}")[0] for part in text.split("{")[1:]) for text in (english[key], spanish[key])]
         assert fields[0] == fields[1], key
+
+
+def test_every_database_can_be_with_any_other():
+    """None takes the variable, the volume or the port of another, and the port that each one opens can be changed."""
+    databases = Catalog().of("database").values()
+    for key in ("env", "volumes"):
+        used = [name for module in databases for name in module.get(key, [])]
+        assert len(used) == len(set(used))
+    for module in databases:
+        for version in module.versions:
+            assert f"${{{module.name.upper()}_PORT:-{module.get('port')}}}:" in module.part("service.yml", version)

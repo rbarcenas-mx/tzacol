@@ -18,4 +18,4 @@ golden:
 
 # Needs Docker
 containers:
-	for example in minimal python-api node-web compiled team-review; do tests/containers/run.sh "$$example" || exit 1; done
+	for example in minimal python-api node-web compiled databases team-review; do tests/containers/run.sh "$$example" || exit 1; done
