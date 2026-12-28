@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from tzacol.catalog import Catalog, Module, home, tzacol_version
-from tzacol.manifest import acceptance_language, active, engines, policies
+from tzacol.manifest import acceptance_language, active, checks, engines, policies
 
 RECORD = ".devcontainer/.tzacol.json"
 ENV = ".devcontainer/.env"
@@ -241,6 +241,9 @@ def rules(manifest: dict, catalog: Catalog) -> str:
         "",
         catalog.architecture(architecture["structure"]),
     ]
+    if architecture["layers"]:
+        folders = ", ".join(" or ".join(f"`{name}`" for name in names) for names in architecture["layers"])
+        text += ["", f"The layers are folders with these names, from the inside out: {folders}."]
     if architecture["domain"] != "none":
         text += ["", catalog.architecture(architecture["domain"])]
     if architecture["principles"]:
@@ -256,6 +259,8 @@ def rules(manifest: dict, catalog: Catalog) -> str:
         text += ["", "## Ports", "", "Serve each part of the project on its port. Listening on `localhost` is enough."]
         text += ["", *[f"- `{name}`: {port}" for name, port in manifest["ports"].items()]]
         text += ["", "The person may open them with another number: `tzacol up` says which one."]
+    if checks(manifest, catalog):
+        text += ["", (home() / "template" / "rules" / "checks.md").read_text(encoding="utf-8").strip()]
     if "sandbox" in policies(manifest, catalog):
         outside = sandbox_lists(manifest, select(manifest, catalog))["outside"]
         rule = (home() / "template" / "rules" / "sandbox.md").read_text(encoding="utf-8").strip()
@@ -331,7 +336,7 @@ def render(manifest: dict, catalog: Catalog) -> tuple[dict[str, str], dict[str, 
     readers = bool({"adversary", "qa"} & working.keys())
     owned = {
         ".devcontainer/.gitattributes": "* text eol=lf\n",
-        ".devcontainer/.gitignore": ".env\ncerts/*.crt\n",
+        ".devcontainer/.gitignore": ".env\ncerts/*.crt\n__pycache__/\n",
         ".devcontainer/Dockerfile": dockerfile(selection, readers, lists if boxed else None),
         ".devcontainer/RULES.md": rules(manifest, catalog),
         ".devcontainer/certs/README": "Company root certificates (.crt, PEM) go here. Git ignores them.\n",
@@ -343,10 +348,16 @@ def render(manifest: dict, catalog: Catalog) -> tuple[dict[str, str], dict[str, 
     scripts = [f"tz-{role}" for role in ("adversary", "qa") if role in working]
     scripts += ["tz-ports"] if manifest["ports"] else []
     scripts += ["tz-guard"] if enforced else []
+    if checked := checks(manifest, catalog):
+        scripts += ["tz-check"]
+        owned[".devcontainer/check.json"] = json.dumps(checked, indent=2) + "\n"
+        if manifest["ci"] != "none":
+            workflow = (home() / "template" / "ci" / f"{manifest['ci']}.yml").read_text(encoding="utf-8")
+            owned[".github/workflows/tzacol.yml"] = HEADER + workflow
     if boxed:
         profile = home() / "template" / "sandbox-seccomp.json"
         owned[".devcontainer/sandbox-seccomp.json"] = profile.read_text(encoding="utf-8")
-    for utility in (*UTILITIES, *scripts, *(["tz_reader.py"] if readers else [])):
+    for utility in (*UTILITIES, *scripts, *(["tz_reader.py"] if readers or checked else [])):
         owned[f".devcontainer/bin/{utility}"] = (home() / "template" / "bin" / utility).read_text(encoding="utf-8")
     seeds = {}
     for module, _ in selection.pieces:

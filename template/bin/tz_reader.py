@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""What tz-adversary and tz-qa share: another model that reads a copy of some files and answers with text.
+"""What tz-adversary, tz-qa and tz-check share: how to read a change, and another model that reads files and answers.
 
-It never writes and never runs commands, whatever the engine. Run as a program with --serve FOLDER, it is the reader of
-files for the engines that have none without a terminal.
+That model never writes and never runs commands, whatever the engine. Run as a program with --serve FOLDER, this is the
+reader of files for the engines that have none without a terminal.
 """
 
 import json
@@ -32,6 +32,26 @@ def git(*args, check=True, **extra):
     if check and result.returncode:
         raise Problem(result.stderr.decode(errors="replace").strip() or f"git {args[0]} failed")
     return result.stdout.decode(errors="replace").strip("\n") if result.returncode == 0 else ""
+
+
+def find_base(wanted):
+    """The commit the change starts from. In a repository with no commits, everything is new."""
+    if not git("rev-parse", "--verify", "-q", "HEAD", check=False):
+        return git("hash-object", "-t", "tree", "/dev/null"), "an empty repository"
+    names = [wanted] if wanted else ["origin/HEAD", "origin/main", "main", "origin/master", "master"]
+    for name in names:
+        if git("rev-parse", "--verify", "-q", f"{name}^{{commit}}", check=False):
+            start = git("merge-base", "HEAD", name, check=False)
+            if start:
+                return start, f"{name} at {start[:7]}"
+    raise Problem(f"cannot find where the change starts ({', '.join(names)}). Say it with --base.")
+
+
+def snapshot(base, index):
+    """What Git would commit now, new files included. It uses an index of its own: what is staged is not touched."""
+    git("read-tree", base, GIT_INDEX_FILE=index)
+    git("add", "-A", ".", GIT_INDEX_FILE=index)
+    return git("write-tree", GIT_INDEX_FILE=index)
 
 
 def is_secret(name):

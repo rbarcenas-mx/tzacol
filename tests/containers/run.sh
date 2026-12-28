@@ -72,6 +72,17 @@ if grep -q 'TZ_PORTS:' .devcontainer/docker-compose.yml; then
   sleep 2
   serve
 fi
+if [ -f .github/workflows/tzacol.yml ]; then
+  step "tz-check, inside and the way the workflow runs it"
+  git init -q -b main && git add -A && git -c user.name=a -c user.email=a@b commit -qm first
+  inside tz-check
+  mkdir -p src/shop/domain && echo "import sqlalchemy" > src/shop/domain/order.py
+  for how in "inside tz-check" "python3 .devcontainer/bin/tz-check --base main"; do
+    code=0
+    said="$($how)" || code=$?
+    if [ "$code" != 1 ] || ! grep -q "depends on the package sqlalchemy" <<< "$said"; then echo "$how: $code, $said" >&2; exit 1; fi
+  done
+fi
 if [ -f .devcontainer/agents/agents.json ]; then
   step "the roles of the team"
   app="$(docker compose -f .devcontainer/docker-compose.yml ps -q app)"

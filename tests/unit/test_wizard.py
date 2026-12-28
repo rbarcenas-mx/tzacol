@@ -79,13 +79,18 @@ def test_the_advanced_path_asks_everything(catalog):
         "web",
         "web=5173, api=8000",
         "2",
+        "2",
         "",
     ]
     manifest, _ = answer(catalog, answers, advanced=True)
     assert manifest["ports"] == {"web": 5173, "api": 8000}
+    assert manifest["ci"] == "github"
     assert manifest["sandbox"] == {"domains": [], "outside": []}
     assert manifest["languages"] == {"python": "3.13"} and manifest["databases"] == {"postgresql": "17"}
-    assert manifest["architecture"] == {"structure": "clean", "domain": "ddd", "principles": ["kiss", "solid"]}
+    assert (
+        manifest["architecture"].items()
+        >= {"structure": "clean", "domain": "ddd", "principles": ["kiss", "solid"]}.items()
+    )
     assert manifest["team"]["coordinator"]["engine"] == "codex" and manifest["team"]["qa"]["tests"] == "isolated"
 
 

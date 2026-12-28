@@ -19,6 +19,8 @@ Write the test first. When that does not make sense for a change, say why in the
 
 Hexagonal structure. The domain does not import frameworks, storage or transport. Use cases talk to the outside through ports, and adapters implement them. Dependencies are joined at the entry point.
 
+The layers are folders with these names, from the inside out: `domain`, `application` or `use_cases` or `use-cases`, `adapters` or `infrastructure`.
+
 - KISS: choose the simplest solution that meets the need.
 - YAGNI: build only what is needed now.
 
@@ -29,6 +31,12 @@ Serve each part of the project on its port. Listening on `localhost` is enough.
 - `api`: 8000
 
 The person may open them with another number: `tzacol up` says which one.
+
+## Before you say it is done
+
+Run `tz-check`. It compares the change with what this project declares about its tests and its architecture. Fix what it says instead of working around it: do not rename a folder, move an import or write an empty test to make it pass. If a rule does not fit, tell the person.
+
+When a change in the code needs no test, say why in the commit, in a line of its own: `No-tests: the reason`.
 
 ## Working with people and other agents
 

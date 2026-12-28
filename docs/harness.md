@@ -11,6 +11,7 @@ From the layer that decides to the one that only explains:
 | Policy: what is allowed, asked and refused | `/etc/claude-code`, owned by root | A person, by building again | Yes |
 | [Sandbox](sandbox.md): what a command can touch while it runs | The same policy | The same | If the project asks for it |
 | [Hooks](hooks.md): a check before each command | The same policy | The same | With QA or the sandbox |
+| [Checks](checks.md): tests and architecture | `tz-check`, in the container and in CI | `tzacol.json`, in a pull request | In CI, if the project asks for it |
 | Roles: coordinator, implementer, adversary and QA | The image, from `tzacol.json` | The same | Yes |
 | Settings of the project | `.claude/settings.json` in the repository | The team, in a pull request | Yours; Tzacol does not write it |
 | Rules: how to work | `RULES.md`, `AGENTS.md` | `tzacol.json` and the team | Yes, but an agent can ignore them |

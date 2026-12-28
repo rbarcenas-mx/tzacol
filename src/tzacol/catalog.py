@@ -68,6 +68,8 @@ class Catalog:
             self.pieces[kind] = found
         rules = self.root / "architectures"
         self.principles: dict[str, str] = json.loads((rules / "principles.json").read_text(encoding="utf-8"))
+        # From the inside out, the folder names of each layer
+        self.layers: dict[str, list[list[str]]] = json.loads((rules / "layers.json").read_text(encoding="utf-8"))
 
     def of(self, kind: str) -> dict[str, Module]:
         return self.pieces[kind]

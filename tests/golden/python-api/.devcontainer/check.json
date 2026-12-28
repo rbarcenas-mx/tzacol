@@ -1,0 +1,49 @@
+{
+  "tests": "guided",
+  "layers": [
+    [
+      "domain"
+    ],
+    [
+      "application",
+      "use_cases",
+      "use-cases"
+    ],
+    [
+      "adapters",
+      "infrastructure"
+    ]
+  ],
+  "allowed": [],
+  "languages": [
+    {
+      "imports": "python",
+      "code": [
+        "*.py"
+      ],
+      "not_code": [],
+      "tests": [
+        "test_*.py",
+        "*_test.py",
+        "conftest.py"
+      ],
+      "outside": [
+        "asyncio",
+        "dbm",
+        "ftplib",
+        "http",
+        "imaplib",
+        "poplib",
+        "shelve",
+        "smtplib",
+        "socket",
+        "socketserver",
+        "sqlite3",
+        "ssl",
+        "subprocess",
+        "urllib",
+        "xmlrpc"
+      ]
+    }
+  ]
+}

@@ -53,6 +53,12 @@ The session a person talks to is the coordinator. This part is for it; if you we
 - Show the person the review as it came. Never argue with the reviewer in the goal, and never hide a finding.
 - An approval is an opinion, not a permission: merging is still up to the person.
 
+## Before you say it is done
+
+Run `tz-check`. It compares the change with what this project declares about its tests and its architecture. Fix what it says instead of working around it: do not rename a folder, move an import or write an empty test to make it pass. If a rule does not fit, tell the person.
+
+When a change in the code needs no test, say why in the commit, in a line of its own: `No-tests: the reason`.
+
 ## Sandbox
 
 Your commands run in a sandbox: they write only in the project and a few folders, and they reach only a list of domains. When it blocks something, do not look for a way around it. Say what you need, and the person decides whether to add it to `sandbox` in `tzacol.json`.

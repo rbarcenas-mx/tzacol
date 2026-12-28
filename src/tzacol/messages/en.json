@@ -15,8 +15,6 @@
   "bad_model": "{key} must be the name of a model, for example opus.",
   "pending_isolated": "QA `isolated` arrives in a later version. For now it works as `protected`: the tests are in this repository, off limits to the other agents.",
   "qa_without_language": "QA needs a language of the project to write tests, for example python or node. Without one it only writes the scenarios.",
-  "pending_tdd": "TDD `strict` is a rule for the agents. The check in CI arrives in a later version.",
-  "pending_architecture": "The architecture is a rule for the agents. The dependency check in CI arrives in a later version.",
   "same_vendor": "The adversary is from the same vendor as the implementer. Its review will be weaker than one from another vendor.",
   "already": "{file} already exists. Edit it, or delete it to start again.",
   "detected": "Found in this repository: {what}",
@@ -111,5 +109,13 @@
   "ask_sandbox": "Should the commands of the agent run in a sandbox? They would write only in the project and reach only a list of domains.\nIt is safer when nobody is watching, and some commands will need to be added to the exceptions.",
   "row_sandbox": "Sandbox",
   "option_sandbox_no": "No",
-  "option_sandbox_yes": "Yes"
+  "option_sandbox_yes": "Yes",
+  "no_layers": "architecture.layers and architecture.allowed only have an effect with these structures: {list}",
+  "bad_layers": "architecture.layers must be a list of layers from the inside out, each with its folder names, for example [[\"domain\"], [\"application\"], [\"adapters\"]]",
+  "nothing_to_check": "`ci` has nothing to check: it needs a language, and `tdd` or a hexagonal or clean structure.",
+  "without_ci": "`tz-check` checks the tests and the architecture when somebody runs it. To check every pull request too, add \"ci\": \"github\".",
+  "ask_ci": "Should every pull request be checked?",
+  "row_ci": "Pull requests",
+  "option_ci_none": "No",
+  "option_ci_github": "With GitHub Actions: adds .github/workflows/tzacol.yml"
 }

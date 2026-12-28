@@ -11,5 +11,6 @@
 - `ports`: what the project serves opens on this computer, and with `up --lan` on the local network, even if it listens only on `localhost`.
 - `sandbox`: the commands of Claude Code write only in the project and reach only a list of domains.
 - `tz-guard`: a hook that refuses the commands that would fail in the sandbox or show the acceptance tests, and says how to write them.
+- `tz-check`: refuses a change in the code without tests, and a layer that imports one further out. With `"ci": "github"`, also in each pull request.
 - Git over SSH with the key of the computer, lent by the editor and never stored in the container.
 - Rules and starting files for `sdd`, `idd` and `none`.

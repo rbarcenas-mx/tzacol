@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""tz-check: what this project declares about its tests and its architecture, checked in a change.
+
+  tz-check [--base REF]     the change: what Git would commit now, against the main branch
+  tz-check --all            also the dependencies of the files that did not change
+
+It is the same here and in CI, and needs only Python and Git.
+
+Tests. With `tdd: strict`, a change in the code brings a change in the tests. When that makes no sense, say why in a commit,
+in a line of its own: No-tests: the reason. With `guided` it only reminds you.
+
+Architecture. With `hexagonal` or `clean`, no layer imports one further out, and the innermost imports no package or part of
+the language that talks to the outside. A layer is a folder with its name, anywhere in the project.
+
+It checks evidence, not intentions: it cannot know whether the test came first or whether it is any good.
+Exit code: 0 nothing to fix, 1 something to fix, 2 it could not check.
+"""
+
+import argparse
+import ast
+import fnmatch
+import json
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path, PurePosixPath
+
+from tz_reader import Problem, find_base, git, snapshot
+
+SETTINGS = ".devcontainer/check.json"
+TEST_FOLDERS = {"test", "tests", "__tests__", "e2e", "acceptance"}
+NOT_OURS = {"node_modules", ".venv", "venv", "dist", "build", "vendor", ".devcontainer"}
+JS_IMPORT = re.compile(
+    r"""(?:^|[;\n}])\s*(?:import|export)\s+(?:[\w*{}\s,$]+?\s+from\s*)?["']([^"'\n]+)["']"""
+    r"""|\b(?:require|import)\s*\(\s*["'`]([^"'`\n]+)["'`]"""
+)
+JS_COMMENT = re.compile(r"/\*.*?\*/|(?<![:\"'`])//[^\n]*", re.S)
+
+
+class Check:
+    def __init__(self, settings, base, tree):
+        self.settings, self.base, self.tree = settings, base, tree
+        self.files = [f for f in git("ls-tree", "-r", "--name-only", "-z", tree).split("\0") if f]
+        # The first word of an import that is of the project: what is at the top, or inside a folder such as src that is
+        # not itself a package or a layer.
+        ours = [PurePosixPath(f) for f in self.files if self.language(f)]
+        self.own = {path.parts[0] if len(path.parts) > 1 else path.stem for path in ours}
+        for path in ours:
+            if len(path.parts) > 1 and f"{path.parts[0]}/__init__.py" not in self.files and self.layer(path.parts[:1]) is None:
+                self.own.add(path.parts[1] if len(path.parts) > 2 else path.stem)
+
+    def language(self, name):
+        """How to read a file, when it is code of the project; tests are code too."""
+        path = PurePosixPath(name)
+        if NOT_OURS & set(path.parts):
+            return None
+        for language in self.settings["languages"]:
+            if any(fnmatch.fnmatch(path.name, p) for p in language["code"]):
+                return None if any(fnmatch.fnmatch(path.name, p) for p in language["not_code"]) else language
+        return None
+
+    def is_test(self, name):
+        path = PurePosixPath(name)
+        language = self.language(name)
+        if not language:
+            return False
+        return bool(TEST_FOLDERS & set(path.parts[:-1])) or any(fnmatch.fnmatch(path.name, p) for p in language["tests"])
+
+    def changed(self):
+        """Files added or changed, without the ones that only moved or changed their blanks."""
+        rows = git("diff", "--name-status", "-M", "-z", self.base, self.tree).split("\0")
+        found = []
+        while rows and rows[0]:
+            status = rows.pop(0)
+            names = [rows.pop(0) for _ in range(2 if status[0] in "RC" else 1)]
+            if status[0] == "D" or status == "R100":
+                continue
+            literal = [f":(top,literal){name}" for name in names]
+            if git("diff", "-M", "-w", "--ignore-blank-lines", self.base, self.tree, "--", *literal):
+                found.append(names[-1])
+        return found
+
+    # ---- tests
+    def tests(self, changed):
+        """(what to fix, what to know)."""
+        mode = self.settings["tests"]
+        code = [f for f in changed if self.language(f) and not self.is_test(f)]
+        # What QA wrote does not count: it is another control, and whoever writes the code cannot see it.
+        tests = [f for f in changed if self.is_test(f) and not f.startswith("acceptance/")]
+        if mode not in ("strict", "guided") or not code or tests:
+            return [], []
+        log = git("log", "--format=%B", f"{self.base}..HEAD", check=False) if git("rev-parse", "-q", "--verify", "HEAD") else ""
+        if reason := re.search(r"^No-tests:[ \t]*(\S.*)$", log, re.M | re.I):
+            return [], [f"the code changes without tests, and the reason given is: {reason[1].strip()}"]
+        names = ", ".join(code[:5]) + (f" and {len(code) - 5} more" if len(code) > 5 else "")
+        text = f"the code changes and no test does: {names}\n    Add the test, or say why not in a commit: No-tests: the reason"
+        return ([text], []) if mode == "strict" else ([], [text])
+
+    # ---- architecture
+    def layer(self, parts):
+        for part in parts:
+            for number, names in enumerate(self.settings["layers"]):
+                if part in names:
+                    return number
+        return None
+
+    def python_imports(self, name, text):
+        """(line, the parts of what it imports, whether it can only be of the project)."""
+        folder = PurePosixPath(name).parent.parts
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Import):
+                for item in node.names:
+                    yield node.lineno, item.name.split("."), False
+            elif isinstance(node, ast.ImportFrom):
+                module = node.module.split(".") if node.module else []
+                if node.level:
+                    module = [*folder[: len(folder) - node.level + 1], *module]
+                for item in node.names:  # `from app import infrastructure` also imports a layer
+                    yield node.lineno, [*module, item.name], bool(node.level)
+
+    def javascript_imports(self, name, text):
+        text = JS_COMMENT.sub(lambda found: re.sub(r"[^\n]", " ", found[0]), text)
+        for found in JS_IMPORT.finditer(text):
+            target = found[1] or found[2]
+            line = text.count("\n", 0, found.start(1) if found[1] else found.start(2)) + 1
+            if target.startswith("."):
+                path = os.path.normpath(f"{PurePosixPath(name).parent}/{target}")
+                yield line, path.split("/"), True
+            else:
+                own = target.startswith(("/", "@/", "~", "#", "$"))
+                yield line, [p for p in target.removeprefix("node:").split("/") if p], own
+
+    def dependencies(self, names):
+        """(what to fix, the files that could not be read)."""
+        wrong, unread = [], []
+        layers = self.settings["layers"]
+        for name in names:
+            language = self.language(name)
+            here = self.layer(PurePosixPath(name).parts[:-1])
+            if not language or here is None or self.is_test(name):
+                continue
+            text = git("show", f"{self.tree}:{name}", check=False)
+            read = self.python_imports if language["imports"] == "python" else self.javascript_imports
+            try:
+                imports = list(read(name, text))
+            except SyntaxError as error:
+                unread.append(f"{name}: this Python cannot read line {error.lineno}")
+                continue
+            seen = set()
+            for line, parts, own in imports:
+                own = own or parts[0] in self.own
+                there = self.layer(parts) if own else None
+                package = "/".join(parts[:2]) if parts[0].startswith("@") and not own else parts[0]
+                if there is not None and there > here:
+                    text = f"{name}:{line}  {layers[here][0]} imports {layers[there][0]}: {'.'.join(parts)}"
+                elif own or here > 0 or package in self.settings["allowed"]:
+                    continue
+                elif package in language["outside"]:
+                    text = f"{name}:{line}  {layers[0][0]} talks to the outside with {package}"
+                elif language["imports"] == "python" and package in sys.stdlib_module_names | {"__future__"}:
+                    continue
+                elif language["imports"] == "javascript" and package in language["builtin"]:
+                    continue
+                else:
+                    text = f"{name}:{line}  {layers[0][0]} depends on the package {package}"
+                if (line, text) not in seen:
+                    seen.add((line, text))
+                    wrong.append(text)
+        return wrong, unread
+
+
+def check(args):
+    top = git("rev-parse", "--show-toplevel", check=False)
+    if not top:
+        raise Problem("this compares versions, so it needs a Git repository. Start one with: git init")
+    os.chdir(top)
+    try:
+        settings = json.loads(Path(SETTINGS).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise Problem(f"there is no {SETTINGS}. Run: tzacol up") from None
+    base, base_name = find_base(args.base)
+    with tempfile.TemporaryDirectory(prefix="tz-check-") as folder:
+        tree = snapshot(base, str(Path(folder) / "index"))
+        found = Check(settings, base, tree)
+        changed = found.changed()
+        wrong, notes = found.tests(changed)
+        if settings["layers"]:
+            inside = [f for f in found.files if found.language(f) and found.layer(PurePosixPath(f).parts[:-1]) is not None]
+            if not inside and any(found.language(f) for f in found.files):
+                names = ", ".join(names[0] for names in settings["layers"])
+                notes.append(f"no folder of the project is called like a layer ({names}), so no dependency was checked")
+            bad, unread = found.dependencies(inside if args.all else changed)
+            wrong += bad
+            notes += unread
+            if not args.all:
+                rest = found.dependencies([f for f in inside if f not in changed])[0]
+                if rest:
+                    notes.append(f"{len(rest)} more in files that did not change. To see them: tz-check --all")
+            if bad:
+                notes.append("a package that the innermost layer may use goes in architecture.allowed, in tzacol.json")
+    before = git("show", f"{base}:{SETTINGS}", check=False)
+    if before and json.loads(before) != settings:
+        notes.append("this change also changes what is checked: review tzacol.json")
+    for text in notes:
+        print(f"note  {text}")
+    for text in wrong:
+        print(f"FAIL  {text}")
+    if not wrong:
+        print(f"ok    files changed since {base_name}: {len(changed)}")
+    return 1 if wrong else 0
+
+
+def main():
+    form = argparse.RawDescriptionHelpFormatter
+    parser = argparse.ArgumentParser(prog="tz-check", description=__doc__, formatter_class=form, usage=argparse.SUPPRESS)
+    parser.add_argument("--base", metavar="REF", help="where the change starts; by default, the main branch")
+    parser.add_argument("--all", action="store_true")
+    try:
+        return check(parser.parse_args())
+    except (Problem, OSError, ValueError) as problem:
+        print(f"tz-check: {problem}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -89,6 +89,7 @@ Both end by showing the whole result, and any value can be changed before the fi
 | `architecture.principles` | `kiss`, `yagni`, `solid`, `cqrs`, `twelve-factor` |
 | `ports` | What the project serves, by name: `{ "web": 5173 }` |
 | `team` | Mode, and engine, model and effort per role |
+| `ci` | `none` or `github`: a workflow that runs `tz-check` in each pull request |
 | `sandbox` | `true`, or the domains it reaches and the commands that run outside it |
 
 Rules:
@@ -195,9 +196,11 @@ Two levels:
 
 **Method.** What is the source of truth: a specification (`sdd`), the intent (`idd`) or each request (`none`). It decides what the agents read first and what QA works from. Changing it later adds what is missing and deletes nothing. Details: [methods.md](methods.md).
 
-**TDD.** It is proposed, not imposed. `strict` asks the agent to show the failing test first, and CI refuses code changes without tests. `guided` asks for the test first and a reason when it doesn't apply. Neither proves that TDD happened; they check evidence. Independent QA is the stronger control.
+**TDD.** It is proposed, not imposed. `strict` asks the agent to show the failing test first, and `tz-check` refuses a change in the code without tests, unless a commit says why. `guided` only reminds. Neither proves that TDD happened; they check evidence. Independent QA is the stronger control.
 
-**Architecture.** Structure, domain and principles are separate questions because they combine. `hexagonal` and `clean` also add a dependency check to CI (`import-linter` for Python, `dependency-cruiser` for Node). Principles such as KISS or SOLID cannot be checked that way; they guide the agent and the reviewer.
+**Architecture.** Structure, domain and principles are separate questions because they combine. With `hexagonal` and `clean`, `tz-check` refuses a layer that imports one further out. It knows the layers by the names of their folders. Principles such as KISS or SOLID cannot be checked that way; they guide the agent and the reviewer.
+
+**The checks.** `tz-check` is one script that needs Python and Git, so it says the same in the container and in CI, for every language. `import-linter` and `dependency-cruiser` were the first idea: they know more, but each needs its own configuration in each project. A project can still add them. The workflow for pull requests is a choice, `"ci": "github"`, because it goes outside the folder that Tzacol owns. Details: [checks.md](checks.md).
 
 ## The harness
 
@@ -267,7 +270,7 @@ It is done when:
 - a message sent from the computer is answered from the container, and the other way around;
 - unit, golden and container tests pass on amd64 and arm64.
 
-**Stage 2, agents.** In five deliveries: roles and adversary; independent QA with its two levels; the sandbox and the hooks of Claude; the CI checks for TDD and dependencies; and Codex as coordinator. Done: the first, QA `protected`, and the sandbox and the hooks.
+**Stage 2, agents.** In five deliveries: roles and adversary; independent QA with its two levels; the sandbox and the hooks of Claude; the CI checks for TDD and dependencies; and Codex as coordinator. Done: the first, QA `protected`, the sandbox and the hooks, and the checks.
 
 **Stage 3, catalog.** Java, Go and .NET. PostGIS, MySQL, MariaDB and MongoDB.
 

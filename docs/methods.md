@@ -33,4 +33,4 @@ The agent says in one or two lines what it understood and how it will show that 
 
 Change `"method"` and run `tzacol up`. It adds what is missing and deletes nothing that you wrote.
 
-How the tests are written (`tdd`) and the structure of the code (`architecture`) are separate choices, and they combine with any method.
+How the tests are written (`tdd`) and the structure of the code (`architecture`) are separate choices, and they combine with any method. What is checked of them is in [checks.md](checks.md).

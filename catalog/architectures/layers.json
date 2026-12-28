@@ -1,0 +1,9 @@
+{
+  "hexagonal": [["domain"], ["application", "use_cases", "use-cases"], ["adapters", "infrastructure"]],
+  "clean": [
+    ["entities", "domain"],
+    ["use_cases", "use-cases", "application"],
+    ["adapters", "interface_adapters", "interface-adapters", "controllers"],
+    ["infrastructure", "frameworks"]
+  ]
+}

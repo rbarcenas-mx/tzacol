@@ -23,22 +23,9 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from tz_reader import SETTINGS, Problem, Reader, git, is_secret, read, settings
+from tz_reader import SETTINGS, Problem, Reader, find_base, git, is_secret, read, settings, snapshot
 
 LOCKS = {"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "uv.lock", "poetry.lock", "Cargo.lock", "go.sum"}
-def find_base(wanted):
-    """The commit the change starts from. In a repository with no commits, everything is new."""
-    if not git("rev-parse", "--verify", "-q", "HEAD", check=False):
-        return git("hash-object", "-t", "tree", "/dev/null"), "an empty repository"
-    names = [wanted] if wanted else ["origin/HEAD", "origin/main", "main", "origin/master", "master"]
-    for name in names:
-        if git("rev-parse", "--verify", "-q", f"{name}^{{commit}}", check=False):
-            start = git("merge-base", "HEAD", name, check=False)
-            if start:
-                return start, f"{name} at {start[:7]}"
-    raise Problem(f"cannot find where the change starts ({', '.join(names)}). Say it with --base.")
-
-
 def the_change(base, tree, private, section):
     """(what goes in the prompt, the files that are named but not shown)."""
     names = [n for n in git("diff", "--name-only", "--no-renames", "-z", base, tree).split("\0") if n]
@@ -79,11 +66,8 @@ def review(args):
 
     base, base_name = find_base(args.base)
     with tempfile.TemporaryDirectory(prefix="tz-adversary-") as folder:
-        # An index of its own: what the person has staged is not touched.
         index = str(Path(folder) / "index")
-        git("read-tree", base, GIT_INDEX_FILE=index)
-        git("add", "-A", ".", GIT_INDEX_FILE=index)
-        tree = git("write-tree", GIT_INDEX_FILE=index)
+        tree = snapshot(base, index)
 
         prompt = read(SETTINGS / f"adversary-{kind}.md").strip() + "\n\n" + read(SETTINGS / "adversary-common.md").strip()
         label = {"plan": "the plan", "decisions": "the decisions", "change": "what was asked"}[kind]

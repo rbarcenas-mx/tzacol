@@ -26,6 +26,8 @@ PRESETS = {
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/\[\]-]{0,99}$")
 DOMAIN = re.compile(r"^(\*\.)?([a-z0-9-]+\.)+[a-z][a-z0-9-]*$")
 OUTSIDE = re.compile(r"^[A-Za-z0-9._/-]+( .+)?$")  # it names a program: never "*"
+FOLDER = re.compile(r"^[A-Za-z0-9_-]+$")
+CI = ("none", "github")
 PORT_NAME = re.compile(r"^[a-z][a-z0-9-]{0,19}$")
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,49}$")
 SECRET = re.compile(
@@ -90,6 +92,7 @@ def resolve(data: object, catalog: Catalog) -> dict:
         "ports",
         "team",
         "sandbox",
+        "ci",
     )
     known("", data, keys)
 
@@ -142,7 +145,7 @@ def resolve(data: object, catalog: Catalog) -> dict:
     if not isinstance(given, dict):
         problems.append(t("bad_type", key="architecture"))
         given = {}
-    known("architecture.", given, ("structure", "domain", "principles"))
+    known("architecture.", given, ("structure", "domain", "principles", "layers", "allowed"))
     architecture = {
         "structure": given.get("structure", preset["structure"]),
         "domain": given.get("domain", preset["domain"]),
@@ -155,6 +158,21 @@ def resolve(data: object, catalog: Catalog) -> dict:
             one_of("architecture.principles", principle, catalog.principles)
     else:
         problems.append(t("bad_type", key="architecture.principles"))
+
+    architecture["layers"] = given.get("layers", catalog.layers.get(str(architecture["structure"]), []))
+    architecture["allowed"] = given.get("allowed", [])
+    if "layers" in given or "allowed" in given:
+        if architecture["structure"] not in catalog.layers:
+            problems.append(t("no_layers", list=options(catalog.layers)))
+        groups = architecture["layers"]
+        names = [n for group in groups for n in group] if isinstance(groups, list) and all_lists(groups) else [None]
+        if len(groups) < 2 or not all(isinstance(n, str) and FOLDER.match(n) for n in names):
+            problems.append(t("bad_layers"))
+        allowed = architecture["allowed"]
+        if not isinstance(allowed, list) or not all(isinstance(n, str) and n for n in allowed):
+            problems.append(t("bad_type", key="architecture.allowed"))
+    ci = data.get("ci", "none")
+    one_of("ci", ci, CI)
 
     ports = data.get("ports", {})
     if not isinstance(ports, dict):
@@ -197,8 +215,24 @@ def resolve(data: object, catalog: Catalog) -> dict:
         "architecture": architecture,
         "ports": dict(ports),
         "sandbox": sandbox,
+        "ci": ci,
         "team": team,
     }
+
+
+def all_lists(groups: list) -> bool:
+    return bool(groups) and all(isinstance(group, list) and group for group in groups)
+
+
+def checks(manifest: dict, catalog: Catalog) -> dict | None:
+    """What tz-check looks at in this project, or None when it declares nothing that can be checked."""
+    languages = [catalog.of("language")[name].get("check") for name in manifest["languages"]]
+    tests = manifest["tdd"] if manifest["tdd"] in ("strict", "guided") else None
+    layers = manifest["architecture"]["layers"]
+    if not any(languages) or not (tests or layers):
+        return None
+    allowed = manifest["architecture"]["allowed"]
+    return {"tests": tests, "layers": layers, "allowed": allowed, "languages": [how for how in languages if how]}
 
 
 def _team(raw, preset, catalog, problems, one_of, known) -> dict | None:
@@ -309,10 +343,11 @@ def notes(manifest: dict, catalog: Catalog) -> list[str]:
         without = [agents[n].title for n in builders if n not in sandboxed(manifest, catalog)]
         if without or not team:
             out.append(t("pending_sandbox", engine=", ".join(without) or "-"))
-    if manifest["tdd"] == "strict":
-        out.append(t("pending_tdd"))
-    if manifest["architecture"]["structure"] in ("hexagonal", "clean"):
-        out.append(t("pending_architecture"))
+    checked = checks(manifest, catalog)
+    if manifest["ci"] != "none" and not checked:
+        out.append(t("nothing_to_check"))
+    if manifest["ci"] == "none" and checked and (checked["tests"] == "strict" or checked["layers"]):
+        out.append(t("without_ci"))
     if "adversary" in team:
         vendor = {n: m.get("vendor") for n, m in catalog.of("agent").items()}
         builder = team.get("implementer", team["coordinator"])
@@ -371,6 +406,16 @@ def schema(catalog: Catalog) -> dict:
                     "structure": {"enum": list(STRUCTURES)},
                     "domain": {"enum": list(DOMAINS)},
                     "principles": {"type": "array", "items": {"enum": list(catalog.principles)}, "uniqueItems": True},
+                    "layers": {
+                        "type": "array",
+                        "minItems": 2,
+                        "items": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {"type": "string", "pattern": FOLDER.pattern},
+                        },
+                    },
+                    "allowed": {"type": "array", "items": {"type": "string"}},
                 },
             },
             "ports": {
@@ -378,6 +423,7 @@ def schema(catalog: Catalog) -> dict:
                 "additionalProperties": False,
                 "patternProperties": {PORT_NAME.pattern: {"type": "integer", "minimum": 1, "maximum": 65535}},
             },
+            "ci": {"enum": list(CI)},
             "sandbox": {
                 "oneOf": [
                     {"type": "boolean"},

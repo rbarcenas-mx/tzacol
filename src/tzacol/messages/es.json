@@ -15,8 +15,6 @@
   "bad_model": "{key} debe ser el nombre de un modelo, por ejemplo opus.",
   "pending_isolated": "El QA `isolated` llega en una versión posterior. Por ahora funciona como `protected`: las pruebas están en este repositorio, vedadas a los demás agentes.",
   "qa_without_language": "El QA necesita un lenguaje del proyecto para escribir pruebas, por ejemplo python o node. Sin él solo escribe los escenarios.",
-  "pending_tdd": "TDD `strict` es una regla para los agentes. La revisión en la CI llega en una versión posterior.",
-  "pending_architecture": "La arquitectura es una regla para los agentes. La revisión de dependencias en la CI llega en una versión posterior.",
   "same_vendor": "El adversario es del mismo proveedor que el implementador. Su revisión será más débil que la de otro proveedor.",
   "already": "{file} ya existe. Edítalo, o bórralo para empezar de nuevo.",
   "detected": "Encontrado en este repositorio: {what}",
@@ -111,5 +109,13 @@
   "ask_sandbox": "¿Los comandos del agente deben correr en un sandbox? Solo escribirían en el proyecto y llegarían a una lista de dominios.\nEs más seguro si nadie está mirando, y habrá que agregar algunos comandos a las excepciones.",
   "row_sandbox": "Sandbox",
   "option_sandbox_no": "No",
-  "option_sandbox_yes": "Sí"
+  "option_sandbox_yes": "Sí",
+  "no_layers": "architecture.layers y architecture.allowed solo tienen efecto con estas estructuras: {list}",
+  "bad_layers": "architecture.layers debe ser una lista de capas de adentro hacia afuera, cada una con los nombres de su carpeta, por ejemplo [[\"domain\"], [\"application\"], [\"adapters\"]]",
+  "nothing_to_check": "`ci` no tiene qué revisar: necesita un lenguaje, y `tdd` o una estructura hexagonal o clean.",
+  "without_ci": "`tz-check` revisa las pruebas y la arquitectura cuando alguien lo corre. Para revisar también cada pull request, agrega \"ci\": \"github\".",
+  "ask_ci": "¿Se debe revisar cada pull request?",
+  "row_ci": "Pull requests",
+  "option_ci_none": "No",
+  "option_ci_github": "Con GitHub Actions: agrega .github/workflows/tzacol.yml"
 }

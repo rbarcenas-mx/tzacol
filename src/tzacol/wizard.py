@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from tzacol.catalog import Catalog
 from tzacol.i18n import t
-from tzacol.manifest import DOMAINS, MODES, PORT_NAME, PRESETS, QA_TESTS, STRUCTURES, TDD, TYPES
+from tzacol.manifest import CI, DOMAINS, MODES, PORT_NAME, PRESETS, QA_TESTS, STRUCTURES, TDD, TYPES
 
 QUICK = ("languages", "databases", "ai", "method", "project")
 
@@ -23,6 +23,7 @@ class Wizard:
             "principles": ["kiss", "yagni"],
             "ports": {},
             "sandbox": "no",
+            "ci": "none",
         }
 
     def able(self, role: str) -> list[str]:
@@ -76,7 +77,7 @@ class Wizard:
             if self.value("mode") == "team-review":
                 rows += ["adversary"]
         can = any("sandbox" in self.catalog.of("agent")[a].get("policies", {}) for a in self.state["ai"])
-        return [*rows, "ports", *(["sandbox"] if can else [])]
+        return [*rows, "ports", *(["sandbox"] if can else []), "ci"]
 
     # ---- asking
     def options(self, key: str) -> dict[str, str]:
@@ -96,6 +97,7 @@ class Wizard:
             "mode": MODES,
             "qa": ("no", *QA_TESTS),
             "sandbox": ("no", "yes"),
+            "ci": CI,
         }
         return {n: t(f"option_{key}_{n}") for n in fixed[key]}
 
@@ -173,6 +175,7 @@ class Wizard:
             self.question("ports")
             if "sandbox" in self.keys():
                 self.question("sandbox")
+            self.question("ci")
         while True:
             rows = self.keys()
             self.say("\n" + t("summary"))
@@ -206,6 +209,8 @@ class Wizard:
             data["ports"] = self.state["ports"]
         if "sandbox" in self.keys() and self.state["sandbox"] == "yes":
             data["sandbox"] = True
+        if self.state["ci"] != "none":
+            data["ci"] = self.state["ci"]
         if self.state["ai"]:
             team = {"mode": self.value("mode"), "coordinator": self.value("coordinator")}
             for role in ("implementer", "adversary"):
