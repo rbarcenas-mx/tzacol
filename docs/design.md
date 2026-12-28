@@ -156,6 +156,14 @@ A container has a network of its own, so its `localhost` is not the one of the c
 
 Details: [ports.md](ports.md).
 
+## Data
+
+- The copies are made in the container of each database, with its own client. A client in the project's container falls behind: `pg_dump` 17 refuses a server of version 18.
+- Making and restoring them belongs to the person, on the computer. Inside, the copies are read-only, so an agent cannot spoil the way back.
+- The data of each version has its own volume. No server ever opens files of another version, going back is always possible, and nothing is deleted.
+
+Details: [databases.md](databases.md).
+
 ## Teams of agents
 
 | Mode | Coordinator | Implementer | Adversary |
@@ -272,7 +280,7 @@ It is done when:
 
 **Stage 3, catalog.** Java, Go and .NET. MySQL, MariaDB and MongoDB. Built.
 
-**Stage 4, teamwork.** Several repositories in one environment, code in a Docker volume, disposable trials, the command that fills `backup` (with clients of the same version as each server), a readable copy of the code for tools that cannot enter the container, and CI that runs only what a change touches.
+**Stage 4, teamwork.** Done: copies of the databases. To do: several repositories in one environment, code in a Docker volume, disposable trials, a readable copy of the code for tools that cannot enter the container, and CI that runs only what a change touches.
 
 ## Decisions
 

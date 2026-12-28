@@ -6,7 +6,7 @@ test:
 lint:
 	ruff check .
 	ruff format --check .
-	shellcheck tzacol.sh tests/containers/run.sh tests/containers/team.sh template/bin/tz-setup template/bin/tz-paths
+	shellcheck tzacol.sh catalog/databases/*/backup.sh tests/containers/run.sh tests/containers/team.sh template/bin/tz-setup template/bin/tz-paths
 
 # After changing the catalog or the manifest
 schema:

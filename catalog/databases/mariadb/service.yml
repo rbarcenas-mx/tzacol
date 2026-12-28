@@ -9,7 +9,7 @@ mariadb:
   ports:
     - "127.0.0.1:${MARIADB_PORT:-3306}:3306"
   volumes:
-    - mariadb-data:/var/lib/mysql
+    - mariadb-{version}-data:/var/lib/mysql
   healthcheck:
     test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
     interval: 3s

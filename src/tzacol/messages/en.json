@@ -116,5 +116,15 @@
   "ask_ci": "Should every pull request be checked?",
   "row_ci": "Pull requests",
   "option_ci_none": "No",
-  "option_ci_github": "With GitHub Actions: adds .github/workflows/tzacol.yml"
+  "option_ci_github": "With GitHub Actions: adds .github/workflows/tzacol.yml",
+  "copy_nothing": "There is nothing to copy: this environment has no database with a backup.",
+  "copy_none": "There are no copies yet. Make one with `tzacol backup`.",
+  "copy_done": "Saved: {name}  {databases}  {size}",
+  "copy_which": "Say which copy, with its whole name or `latest`:",
+  "copy_other": "{name} has {databases}, and this environment does not.",
+  "copy_newer": "The copy of {database} is of version {version} and this environment has {here}. An older version may not be able to read it.",
+  "copy_ask": "The data of {databases} will be replaced with the copy {name}. What is there now is saved first. Continue? [y/N]",
+  "copy_cancelled": "Cancelled. Nothing changed.",
+  "data_stays": "{title} {new} starts empty: your data is in version {old}.",
+  "data_stays_help": "Nothing was changed. To take your data along:\n  tzacol backup\n  tzacol up --empty\n  tzacol restore latest\nTo start without it, only the second one. The data of the previous version is not deleted."
 }

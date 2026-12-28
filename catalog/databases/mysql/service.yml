@@ -9,7 +9,7 @@ mysql:
   ports:
     - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
   volumes:
-    - mysql-data:/var/lib/mysql
+    - mysql-{version}-data:/var/lib/mysql
   healthcheck:
     # By network: while it prepares the data, MySQL only answers on its socket.
     test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uapp", "-papp", "--silent"]

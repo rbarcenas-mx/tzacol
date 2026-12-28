@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tzacol import host
+from tzacol import copies, host
 from tzacol.catalog import Catalog, home, tzacol_version
 from tzacol.detect import detect
 from tzacol.i18n import t
@@ -16,6 +16,7 @@ from tzacol.render import ENV, apply, plan, port_keys, render, sandbox_lists, se
 from tzacol.wizard import Wizard
 
 EDITED = 3
+DATA_STAYS = 4
 
 
 def root() -> Path:
@@ -108,6 +109,11 @@ def cmd_generate(args, catalog: Catalog) -> int:
     folder = root()
     manifest = load(folder / FILE, catalog)
     lan = opened(args.lan, manifest["ports"])
+    if not args.empty and (behind := copies.left_behind(manifest, catalog)):
+        for title, old, new in behind:
+            print(t("data_stays", title=title, old=old, new=new), file=sys.stderr)
+        print(t("data_stays_help"), file=sys.stderr)
+        return DATA_STAYS
     todo = plan(folder, *render(manifest, catalog))
     if todo.edited and args.overwrite:
         owned, _ = render(manifest, catalog)
@@ -142,6 +148,14 @@ def cmd_ports(_, catalog: Catalog) -> int:
     return 0
 
 
+def cmd_copies(args, catalog: Catalog) -> int:
+    try:
+        return args.act(args, root(), catalog)
+    except copies.CopyError as error:
+        print(error, file=sys.stderr)
+        return 2
+
+
 def cmd_bridge(args, _) -> int:
     script = home() / "template" / "bin" / "tz-bridge"
     return subprocess.run([sys.executable, str(script), "--side", "computer", *args.rest], check=False).returncode
@@ -169,7 +183,11 @@ def main(argv: list[str] | None = None) -> int:
     generate = commands.add_parser("generate")
     generate.add_argument("--overwrite", action="store_true")
     generate.add_argument("--lan", metavar="NAMES")
+    generate.add_argument("--empty", action="store_true")
     generate.set_defaults(run=cmd_generate)
+    of_copies = commands.add_parser("copies")
+    copies.add_commands(of_copies)
+    of_copies.set_defaults(run=cmd_copies)
     commands.add_parser("ports").set_defaults(run=cmd_ports)
     commands.add_parser("schema").set_defaults(run=cmd_schema)
     commands.add_parser("version").set_defaults(run=cmd_version)

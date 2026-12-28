@@ -41,6 +41,12 @@ services:
         target: /backup
         bind:
           create_host_path: true
+      - type: bind
+        source: "${TZACOL_BRIDGE:-../../databases-bridge}/backup/databases"
+        target: /backup/databases
+        read_only: true
+        bind:
+          create_host_path: true
       - gh-config:/home/dev/.config/gh
       - claude-config:/home/dev/.claude
     depends_on:
@@ -62,7 +68,7 @@ services:
     ports:
       - "127.0.0.1:${MARIADB_PORT:-3306}:3306"
     volumes:
-      - mariadb-data:/var/lib/mysql
+      - mariadb-12.3-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 3s
@@ -78,8 +84,8 @@ services:
     ports:
       - "127.0.0.1:${MONGODB_PORT:-27017}:27017"
     volumes:
-      - mongodb-data:/data/db
-      - mongodb-config:/data/configdb
+      - mongodb-9.0-data:/data/db
+      - mongodb-9.0-config:/data/configdb
     healthcheck:
       # By its name in the network: while it creates the user, MongoDB only answers on 127.0.0.1.
       test: ["CMD", "mongosh", "--quiet", "mongodb://app:app@mongodb:27017/admin", "--eval", "db.runCommand({ ping: 1 }).ok"]
@@ -98,7 +104,7 @@ services:
     ports:
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
-      - mysql-data:/var/lib/mysql
+      - mysql-9.7-data:/var/lib/mysql
     healthcheck:
       # By network: while it prepares the data, MySQL only answers on its socket.
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uapp", "-papp", "--silent"]
@@ -109,7 +115,7 @@ services:
 volumes:
   gh-config:
   claude-config:
-  mariadb-data:
-  mongodb-data:
-  mongodb-config:
-  mysql-data:
+  mariadb-12.3-data:
+  mongodb-9.0-data:
+  mongodb-9.0-config:
+  mysql-9.7-data:

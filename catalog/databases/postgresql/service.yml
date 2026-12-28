@@ -8,7 +8,7 @@ postgresql:
   ports:
     - "127.0.0.1:${POSTGRESQL_PORT:-5432}:5432"
   volumes:
-    - postgresql-data:{data}
+    - postgresql-{version}-data:{data}
   healthcheck:
     test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app -d app"]
     interval: 3s

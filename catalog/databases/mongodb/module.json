@@ -27,8 +27,8 @@
     "MONGODB_URL": "mongodb://app:app@mongodb:27017/app?authSource=admin"
   },
   "volumes": [
-    "mongodb-data",
-    "mongodb-config"
+    "mongodb-{version}-data",
+    "mongodb-{version}-config"
   ],
   "detect_words": [
     "mongo"

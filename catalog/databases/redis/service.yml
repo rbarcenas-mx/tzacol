@@ -4,7 +4,7 @@ redis:
   ports:
     - "127.0.0.1:${REDIS_PORT:-6379}:6379"
   volumes:
-    - redis-data:/data
+    - redis-{version}-data:/data
   healthcheck:
     test: ["CMD", "redis-cli", "ping"]
     interval: 3s

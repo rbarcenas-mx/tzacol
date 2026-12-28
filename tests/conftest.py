@@ -21,6 +21,8 @@ def project(tmp_path, monkeypatch):
         "TZACOL_GID",
         "TZACOL_BRIDGE",
         "TZACOL_USED_PORTS",
+        "TZACOL_VOLUMES",
+        "TZACOL_COPIES",
         "TZACOL_GIT_NAME",
         "TZACOL_GIT_EMAIL",
     ):

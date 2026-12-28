@@ -19,6 +19,10 @@ Keep the structure simple: modules by feature, few layers. Add a layer only when
 - KISS: choose the simplest solution that meets the need.
 - YAGNI: build only what is needed now.
 
+## Data
+
+Before a change that deletes or rewrites data, such as a migration, ask the person to run `tzacol backup` on their computer. The copies are in `/backup/databases`, where you can only read. Restoring one is the person's decision.
+
 ## Working with people and other agents
 
 - When something is unclear, ask. Do not invent a requirement.

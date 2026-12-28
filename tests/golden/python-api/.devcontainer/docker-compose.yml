@@ -43,6 +43,12 @@ services:
         target: /backup
         bind:
           create_host_path: true
+      - type: bind
+        source: "${TZACOL_BRIDGE:-../../python-api-bridge}/backup/databases"
+        target: /backup/databases
+        read_only: true
+        bind:
+          create_host_path: true
       - gh-config:/home/dev/.config/gh
       - claude-config:/home/dev/.claude
     depends_on:
@@ -61,7 +67,7 @@ services:
     ports:
       - "127.0.0.1:${POSTGRESQL_PORT:-5432}:5432"
     volumes:
-      - postgresql-data:/var/lib/postgresql
+      - postgresql-18-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app -d app"]
       interval: 3s
@@ -74,7 +80,7 @@ services:
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
-      - redis-data:/data
+      - redis-8-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -84,5 +90,5 @@ services:
 volumes:
   gh-config:
   claude-config:
-  postgresql-data:
-  redis-data:
+  postgresql-18-data:
+  redis-8-data:

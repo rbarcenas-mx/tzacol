@@ -32,6 +32,10 @@ Serve each part of the project on its port. Listening on `localhost` is enough.
 
 The person may open them with another number: `tzacol up` says which one.
 
+## Data
+
+Before a change that deletes or rewrites data, such as a migration, ask the person to run `tzacol backup` on their computer. The copies are in `/backup/databases`, where you can only read. Restoring one is the person's decision.
+
 ## Before you say it is done
 
 Run `tz-check`. It compares the change with what this project declares about its tests and its architecture. Fix what it says instead of working around it: do not rename a folder, move an import or write an empty test to make it pass. If a rule does not fit, tell the person.

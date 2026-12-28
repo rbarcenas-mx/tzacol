@@ -26,7 +26,7 @@
     "production.cloudflare.docker.com"
   ],
   "volumes": [
-    "redis-data"
+    "redis-{version}-data"
   ],
   "detect_words": [
     "redis"

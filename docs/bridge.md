@@ -11,6 +11,7 @@ It is a folder next to the repository, outside Git, that both sides can see:
  ├── in/      computer writes ───────────────▶ /state/in         reads, cannot write
  ├── out/     computer reads  ◀─────────────── /state/out        writes
  └── backup/  ◀──────────────────────────────▶ /backup           its own copies
+     └── databases/  ────────────────────────▶ /backup/databases  reads, cannot write
                                                /tmp              its own work in progress
 ```
 
@@ -70,6 +71,7 @@ Next to the repository. To put it somewhere else, once: `tzacol up --bridge FOLD
 | `/state/in` | `TZ_IN_DIR` | What the computer sends. Read-only | `my-app-bridge/in` | Yes |
 | `/state/out` | `TZ_OUT_DIR` | What the container answers, and `STATUS.md` | `my-app-bridge/out` | Yes |
 | `/backup` | `TZ_BACKUP_DIR` | Copies the container keeps for itself | `my-app-bridge/backup` | Yes |
+| `/backup/databases` | | [Copies of the databases](databases.md), made on the computer. Read-only | `my-app-bridge/backup/databases` | Yes |
 | `/tmp` | | Work in progress | no | No |
 
 Rules name the variable, not the path. `tz-paths` prints this table inside the container.

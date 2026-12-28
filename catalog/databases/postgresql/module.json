@@ -35,7 +35,7 @@
     }
   },
   "volumes": [
-    "postgresql-data"
+    "postgresql-{version}-data"
   ],
   "detect_words": [
     "psycopg",

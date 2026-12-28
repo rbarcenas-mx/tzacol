@@ -46,6 +46,28 @@ if grep -q '^  postgresql:' .devcontainer/docker-compose.yml; then
   [ "$(inside sh -c 'psql "$DATABASE_URL" -Atc "select 1"')" = 1 ]
   # shellcheck disable=SC2016
   [ "$(inside sh -c 'redis-cli -u "$REDIS_URL" ping')" = PONG ]
+  # shellcheck disable=SC2016
+  sql() { inside sh -c 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qAtc "$1"' sh "$1"; }
+  version() { sed "s/\"postgresql\": \"[0-9]*\"/\"postgresql\": \"$1\"/" tzacol.json > "$work/new" && cp "$work/new" tzacol.json; }
+  step "another version of PostgreSQL does not start empty by surprise"
+  sql "create table note (text text); insert into note values ('from 18')"
+  version 17
+  code=0
+  "$root/tzacol.sh" up || code=$?
+  [ "$code" = 4 ]
+  "$root/tzacol.sh" up --empty > /dev/null
+  [ "$(sql 'show server_version_num' | cut -c1-2)" = 17 ]
+  step "a copy of 17 goes into 18, and the one from before comes back"
+  sql "create role reader; create table note (text text); insert into note values ('from 17'); grant select on note to reader"
+  "$root/tzacol.sh" backup
+  version 18
+  "$root/tzacol.sh" up > /dev/null
+  [ "$(sql 'select text from note')" = "from 18" ]
+  "$root/tzacol.sh" restore latest --yes
+  [ "$(sql "select text || has_table_privilege('reader', 'note', 'select') from note")" = "from 17true" ]
+  "$root/tzacol.sh" restore "$("$root/tzacol.sh" backup list | grep -o '[0-9-]*-before-restore')" --yes
+  [ "$(sql 'select text from note')" = "from 18" ]
+  if inside touch /backup/databases/x 2> /dev/null; then echo "the container can write in the copies" >&2; exit 1; fi
 fi
 if grep -q '^  mongodb:' .devcontainer/docker-compose.yml; then
   step "MySQL, MariaDB and MongoDB answer, and the user of the project can write"
@@ -58,6 +80,19 @@ if grep -q '^  mongodb:' .devcontainer/docker-compose.yml; then
     mongosh --quiet "$MONGODB_URL" --eval "db.t.insertOne({ a: 7 }); print(db.t.countDocuments() + \" document on \" + db.version())"
   ' | tee "$work/answers"
   for answer in "7 on 9.7" "7 on 12.3" "1 document on 9.0"; do grep -qF "$answer" "$work/answers"; done
+  step "the copies of MySQL, MariaDB and MongoDB come back"
+  "$root/tzacol.sh" backup
+  # shellcheck disable=SC2016
+  look() {
+    inside sh -euc '
+      for host in mysql mariadb; do mysql -h "$host" -uapp -papp app -Ne "$1"; done
+      mongosh --quiet "$MONGODB_URL" --eval "$2"
+    ' sh "$@"
+  }
+  look "delete from t; create table extra (a int)" "db.t.deleteMany({}); db.extra.insertOne({}); 0" > /dev/null
+  "$root/tzacol.sh" restore latest --yes
+  look "select count(*) from t; show tables" "print(db.t.countDocuments(), db.getCollectionNames())" | tee "$work/back"
+  [ "$(tr -d ' \n' < "$work/back")" = "1t1t1['t']" ]
 fi
 if grep -q '"dotnet"' tzacol.json; then
   step "Java, Go and .NET compile and run"

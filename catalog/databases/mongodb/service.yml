@@ -7,8 +7,8 @@ mongodb:
   ports:
     - "127.0.0.1:${MONGODB_PORT:-27017}:27017"
   volumes:
-    - mongodb-data:/data/db
-    - mongodb-config:/data/configdb
+    - mongodb-{version}-data:/data/db
+    - mongodb-{version}-config:/data/configdb
   healthcheck:
     # By its name in the network: while it creates the user, MongoDB only answers on 127.0.0.1.
     test: ["CMD", "mongosh", "--quiet", "mongodb://app:app@mongodb:27017/admin", "--eval", "db.runCommand({ ping: 1 }).ok"]
